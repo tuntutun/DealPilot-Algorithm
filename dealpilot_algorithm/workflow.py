@@ -10,7 +10,7 @@ import uuid
 from datetime import date
 from urllib.parse import urlparse
 from .offers import review_offers
-from .quote_review import cart_review_feedback, cart_review_instructions
+from .quote_review import cart_review_feedback, cart_review_gate, cart_review_instructions
 
 PLATFORMS = {"TAOBAO_FAMILY", "JD"}
 CANDIDATE_LIMIT = 3
@@ -726,12 +726,35 @@ class AlgorithmWorkflow:
     def _cart_quote_valid(quote, expected_quantity):
         quote = quote or {}
         review = quote.get('evidence') or {}
-        return bool(type(quote.get('quantity')) is int and quote['quantity'] == expected_quantity
-                    and type(quote.get('total_minor')) is int and quote['total_minor'] >= 0
-                    and quote.get('selection_isolated')
-                    and not review.get('blocking') and review.get('verdict') == 'SUPPORTED'
-                    and review.get('quantity_supported') and review.get('total_supported')
-                    and review.get('target_identity_supported') and review.get('selected_target_only'))
+        gate = quote.get('review_gate')
+        numbers = bool(type(quote.get('quantity')) is int and quote['quantity'] == expected_quantity
+                       and type(quote.get('total_minor')) is int and quote['total_minor'] >= 0
+                       and quote.get('selection_isolated')
+                       and review.get('quantity_supported') and review.get('total_supported')
+                       and review.get('selected_target_only'))
+        if isinstance(gate, dict):
+            # Quotes built since 0.5.23: only the facts the price depends on gate it.
+            return bool(numbers and gate.get('passed') and gate.get('identity_source') in {'REVIEW', 'USER'})
+        return bool(numbers and not review.get('blocking') and review.get('verdict') == 'SUPPORTED'
+                    and review.get('target_identity_supported'))
+
+    @staticmethod
+    def _user_confirmed_cart_identity(context, side, cart):
+        """An explicit Continue on this side's blocked quote review confirms the cart item.
+
+        The user chose the specification and added it; after being shown the
+        identity question they may confirm it. Numbers still need evidence. The
+        confirmation stays with the same cart row through later review rounds.
+        """
+        draft = context.get(side + '_cart_quote_draft') or {}
+        row = {'product_title': cart.get('product_title'), 'shop': cart.get('shop')}
+        if draft.get('user_confirmed_row') == row:
+            return True
+        since = draft.get('notes_before_handoff')
+        if type(since) is not int or not draft.get('identity_question') or draft.get('question_row') != row:
+            return False
+        return any(note.get('side') == side.upper() and note.get('type') == 'platform_verification'
+                   for note in (context.get('human_notes') or [])[since:])
 
     def _require_valid_source_quote(self, task_id, context, generation):
         if context['runtime'].get('side') != 'TARGET':
@@ -814,6 +837,10 @@ class AlgorithmWorkflow:
         unknowns = list(dict.fromkeys(terms.get('unknowns') or []))
         if unknowns:
             steps.append('待核实：' + '；'.join(unknowns[:3]))
+        if (quote.get('review_gate') or {}).get('identity_source') == 'USER':
+            steps.append('商品与规格由你在购物车中确认，截图未能独立核对全部规格。')
+        if quote.get('unverified_details'):
+            steps.append('购物车未显示、未计入报价判断的细节：' + '；'.join(quote['unverified_details'][:3]))
         return {'quote_id': quote['id'], 'platform': quote['platform'],
                 'quote': {k: copy.deepcopy(v) for k, v in quote.items() if k != 'observation'},
                 'offer_review': review, 'strategy': {'summary': '当前已核实购物车合计 %s，数量 %s。' % (amount, quote['quantity']),
@@ -940,34 +967,40 @@ class AlgorithmWorkflow:
                              "expected_quantity": self._expected_cart_quantity(task_id),
                              "actual_cart": cart, "actual_source_selection": context.get("source_selection") if side == "target" else None}, [observation])
         evidence = review["data"]
-        context[side + '_cart_quote_draft'] = {'cart': cart, 'review': review,
-            'expected_quantity': self._expected_cart_quantity(task_id), 'observation_id': observation.get('observation_id')}
-        if (review.get('status') != 'SUCCESS' or review.get('conflicts')
-                or evidence.get('blocking') or evidence.get('verdict') != 'SUPPORTED'
-                or not evidence.get('quantity_supported') or not evidence.get('total_supported')
-                or type(cart.get('total_minor')) is not int or cart['total_minor'] < 0):
-            feedback = cart_review_feedback(cart, review)
-            context[side + '_cart_quote_draft']['review_feedback'] = feedback
+        user_identity = self._user_confirmed_cart_identity(context, side, cart)
+        gate = cart_review_gate(cart, review, self._expected_cart_quantity(task_id), user_identity)
+        row = {'product_title': cart.get('product_title'), 'shop': cart.get('shop')}
+        context[side + '_cart_quote_draft'] = {'cart': cart, 'review': review, 'review_gate': gate,
+            'expected_quantity': self._expected_cart_quantity(task_id), 'observation_id': observation.get('observation_id'),
+            'question_row': row, 'user_confirmed_row': row if gate['identity_source'] == 'USER' else None}
+        if not gate['passed']:
+            feedback = cart_review_feedback(cart, review, gate)
+            context[side + '_cart_quote_draft'].update(review_feedback=feedback,
+                notes_before_handoff=len(context.get('human_notes') or []),
+                identity_question=gate['identity_source'] is None)
             self._quarantine_cart_quote(context, side, 'review_blocked')
             state['cart_step'] = 'quote_review'
             self.store.event(task_id, 'CART_QUOTE_BLOCKED', role='runtime',
                              message='报价复核未通过，保留草稿并停止推进',
                              data={'verdict': evidence.get('verdict'), 'blocking': bool(evidence.get('blocking')),
-                                   'issues': feedback['issues'], 'conflicts': feedback['conflicts'],
+                                   'gate_blocking': gate['blocking'], 'issues': feedback['issues'], 'conflicts': feedback['conflicts'],
                                    'missing_fields': feedback['missing_fields'], 'summary': feedback['summary'],
                                    'confirmed_facts': feedback['confirmed_facts'], 'category': feedback['category'],
                                    'status': review.get('status'), 'expected_quantity': self._expected_cart_quantity(task_id)})
             self._human(task_id, context, generation, 'platform_verification', '购物车报价尚未通过复核',
                         cart_review_instructions(feedback), 'cart')
-        if (not cart.get("target_found") or not cart.get("selected_target_only") or cart.get("selected_count") != 1
-                or not evidence.get("selected_target_only") or not evidence.get("target_identity_supported")):
-            self._human(task_id, context, generation, "platform_verification", "目标购物车行仍需确认",
-                        "请只勾选本次目标商品并确认身份，然后继续。当前合计不会被当作目标商品报价。", "cart")
+        if gate['identity_source'] == 'USER' or gate['unverified']:
+            self.store.event(task_id, 'CART_QUOTE_ACCEPTED_WITH_NOTES', role='runtime',
+                             message='数量、合计与仅勾选目标已核实；未影响价格的细节记为待核实',
+                             data={'identity_source': gate['identity_source'], 'unverified': gate['unverified'],
+                                   'verdict': gate['verdict']})
         total = cart.get("total_minor")
         quantity = cart.get("quantity")
         total = total if isinstance(total, int) and not isinstance(total, bool) and total >= 0 else None
         quantity = quantity if isinstance(quantity, int) and not isinstance(quantity, bool) and quantity > 0 else None
         missing = list(extracted.get("missing_fields", [])) + list(review.get("missing_fields", []))
+        if gate['identity_source'] == 'USER':
+            missing.append(side + '.identity_user_confirmed')
         configuration = _attributes(cart.get("configuration"))
         if not configuration:
             missing.append(side + ".configuration")
@@ -983,7 +1016,8 @@ class AlgorithmWorkflow:
                  "price_basis": "cart_selected_total", "selection_isolated": True,
                  "conditional_price": bool(evidence.get("conditional_price")),
                  "conditions": list(cart.get("condition_flags", [])) + list(evidence.get("conditions", [])),
-                 "evidence": evidence, "missing_fields": list(dict.fromkeys(missing)), "captured_at": observation.get("captured_at"),
+                 "evidence": evidence, "review_gate": gate, "unverified_details": gate['unverified'],
+                 "missing_fields": list(dict.fromkeys(missing)), "captured_at": observation.get("captured_at"),
                  "screenshot_url": observation.get("screenshot_url"), "observation": observation}
         conditional_text = " ".join(str(value) for value in quote["conditions"] + [quote.get("price_label") or ""])
         if re.search(r"国补|政府补贴|领后|领取.{0,8}后|需.{0,8}资格|会员价|支付.{0,8}优惠|subsidy|conditional", conditional_text, re.I):
@@ -1017,13 +1051,18 @@ class AlgorithmWorkflow:
             conditions.extend(quote.get("conditions", []))
             evidence = quote.get("evidence") or {}
             valid_total = type(quote.get("total_minor")) is int and quote["total_minor"] >= 0
-            supported_review = evidence.get('verdict') == 'SUPPORTED' and not evidence.get('blocking')
+            gate = quote.get('review_gate')
+            supported_review = (gate.get('passed') is True if isinstance(gate, dict)
+                                else evidence.get('verdict') == 'SUPPORTED' and not evidence.get('blocking'))
+            identity = (evidence.get("target_identity_supported")
+                        or (isinstance(gate, dict) and gate.get('identity_source') == 'USER'))
             supported = (supported_review and valid_total and quote.get("selection_isolated")
-                         and evidence.get("target_identity_supported") and evidence.get("selected_target_only")
+                         and identity and evidence.get("selected_target_only")
                          and evidence.get("total_supported") and evidence.get("quantity_supported")
                          and type(quote.get("quantity")) is int and quote["quantity"] > 0)
             price_status[side] = ("CONDITIONAL" if supported and quote.get("conditional_price")
-                                  else "VERIFIED" if supported and not quote.get("missing_fields") else "PARTIAL")
+                                  else "VERIFIED" if supported and not quote.get("missing_fields")
+                                  and not quote.get("unverified_details") else "PARTIAL")
             if not valid_total or not evidence.get("total_supported"):
                 missing.append(side + ".cart_total")
             if not supported_review:
