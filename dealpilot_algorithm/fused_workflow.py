@@ -311,27 +311,36 @@ class FusedWorkflow(AlgorithmWorkflow):
         self._need_page(task_id, context, generation, data['page'], 'PRODUCT_DETAIL')
         details = data['details']
         discount = data['discount']
+        sections = response.get('_section_findings') or {}
+        identity_conflicts = (sections.get('identity') or response).get('conflicts') or []
+        discount_response = {**response, **sections.get('discount', {})}
         if all(type(discount.get(k)) is int for k in ('panel_x', 'panel_y')):
             x, y = discount['panel_x'], discount['panel_y']
             if 0 <= x < observation['width'] and 0 <= y < observation['height']:
                 data['page']['landmarks'] = [p for p in data['page'].get('landmarks', []) if p.get('label') != '优惠明细'] + [{'label': '优惠明细', 'x': x, 'y': y}]
                 self._record_page(task_id, context, generation, observation, data['page'])
         identity_handoff = False
-        if not details.get('identity_supported') or response.get('conflicts'):
+        if not details.get('identity_supported') or identity_conflicts:
             review = self._call('evidence_reviewer', task_id, generation,
                 {'subtask': 'verify_opened_detail_identity', 'chosen_candidate': candidate,
                  'review_scope': 'Opened listing identity only; no SKU or cart total required.', 'extracted_details': details}, [observation])
-            identity_handoff = (review.get('status') != 'SUCCESS' or review.get('conflicts')
-                                or review['data'].get('verdict') != 'SUPPORTED' or review['data'].get('blocking')
-                                or not review['data'].get('target_identity_supported'))
+            # Reading offers needs the selected listing, not a selected SKU or
+            # a payable cart total. Unknown details remain unknown until later.
+            identity_handoff = bool(review['data'].get('verdict') == 'CONFLICT'
+                                    and review['data'].get('blocking') and review.get('conflicts')
+                                    and not review['data'].get('target_identity_supported'))
             context[side + '_detail_review'] = review
+            if not identity_handoff and review['data'].get('verdict') != 'SUPPORTED':
+                self.store.event(task_id, 'DETAIL_IDENTITY_DEFERRED', role='runtime',
+                    message='未发现打开错商品的明确证据；未选规格等缺项留待选规格和购物车核验',
+                    data={'missing_fields': review.get('missing_fields') or [], 'observation_id': observation.get('observation_id')})
         else:
             context[side + '_detail_review'] = {'mode': 'combined_identity_check', 'data': {
                 'target_identity_supported': True, 'blocking': False}, 'evidence_refs': response.get('evidence_refs', [])}
         context[side + '_detail'] = {**details, 'configuration': _attributes(details.get('configuration')),
             'observation_id': observation.get('observation_id'), 'screenshot_url': observation.get('screenshot_url')}
         if (keep_offers is None and not identity_handoff
-                and response.get('status') in {'SUCCESS', 'PARTIAL'} and not response.get('conflicts')
+                and discount_response.get('status') in {'SUCCESS', 'PARTIAL'} and not discount_response.get('conflicts')
                 and discount.get('need_open_panel') is False and not discount.get('return_required')
                 and not discount.get('offers') and not discount.get('cart_threshold_notes')):
             # Preserve the independent local handling of a readable detail with
@@ -344,7 +353,7 @@ class FusedWorkflow(AlgorithmWorkflow):
                 data={'candidate_id': (candidate or {}).get('id'),
                       'observation_id': observation.get('observation_id'), 'availability': 'NONE_VISIBLE'})
         if keep_offers is None:
-            context[side + '_detail_offers'] = {**response, 'data': data['discount']}
+            context[side + '_detail_offers'] = {**discount_response, 'data': data['discount']}
             context[side + '_detail_offer_progress'] = {'stage': 'ENTRY_READ', 'candidate_id': (candidate or {}).get('id'),
                 'entry_observation': observation, 'entry_observation_id': observation.get('observation_id')}
         else:
@@ -357,8 +366,8 @@ class FusedWorkflow(AlgorithmWorkflow):
             context[side + '_detail_offer_progress'].update(
                 identity_confirmation='PENDING_HUMAN', notes_before_handoff=len(context.get('human_notes') or []))
             self._save(task_id, context, generation)
-            self._human(task_id, context, generation, 'platform_verification', '请确认打开的是所选商品',
-                        '当前商品身份存在疑点，请确认后继续。', 'detail_offer')
+            self._human(task_id, context, generation, 'platform_verification', '当前打开的商品与所选商品不符',
+                        '当前画面存在明确商品身份冲突：' + '；'.join(review.get('conflicts') or []) + '。请回到所选商品后继续。', 'detail_offer')
         self._save(task_id, context, generation)
         return observation
 
