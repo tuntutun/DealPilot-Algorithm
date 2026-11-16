@@ -192,7 +192,7 @@ class AlgorithmWorkflow:
         try:
             response = self._call('demand', task_id, generation, facts, task['input'].get('images', []))
         except RuntimeError as error:
-            if not web:
+            if not web or getattr(error, 'error_kind', None) != 'transport':
                 raise
             self._check(task_id, generation)
             network_failure = str(error)[:240]
