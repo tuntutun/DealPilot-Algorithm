@@ -219,7 +219,8 @@ class AlgorithmWorkflow:
             # The same base model can still propose purchase directions. It
             # must label temporal facts unknown, rather than invent a latest SKU.
             response = self._call('demand', task_id, generation,
-                {**facts, 'web_search': False, 'network_unavailable': True}, task['input'].get('images', []))
+                {**facts, 'web_search': False, 'network_unavailable': True},
+                (task['input'].get('images', []) + context.get('demand_supplement_images', []))[-8:])
             web = False
         actual_sources = getattr(self.engine, 'research_sources', lambda task_id: [])(task_id) if web else []
         by_url = {s.get('url'): s for s in actual_sources if isinstance(s, dict) and urlparse(s.get('url', '')).scheme == 'https'}

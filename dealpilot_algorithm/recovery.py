@@ -30,8 +30,10 @@ def route_supplement(original_stage, interpretation, page, platform):
         return None
     if interpretation.get('decision') == 'REINTERPRET_DEMAND':
         return 'demand' if original_stage == 'demand' else None
+    business_panel = original_stage == 'detail_offer' and page.get('page_type') == 'OFFER_PANEL'
     if page.get('platform') != platform or not page.get('page_loaded') or any(
-            item.get('blocking') for item in page.get('overlays', [])):
+            item.get('blocking') and not (business_panel and item.get('type') in
+                {'PANEL', 'OFFER_PANEL', 'DISCOUNT_PANEL', 'PROMOTION_PANEL'}) for item in page.get('overlays', [])):
         return None
     if page.get('page_type') in {'LOGIN', 'VERIFICATION'}:
         return None
