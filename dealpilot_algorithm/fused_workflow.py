@@ -5,6 +5,7 @@ import json
 import re
 
 from .workflow import AlgorithmWorkflow, _attributes, CANDIDATE_LIMIT
+from .recovery import MAX_ATTEMPTS
 
 
 class FusedWorkflow(AlgorithmWorkflow):
@@ -124,6 +125,12 @@ class FusedWorkflow(AlgorithmWorkflow):
         if not self.fused:
             return super()._drive(task_id, context, generation, goal, facts, max_steps, stop_at_page, initial_observation)
         facts = facts or {}
+        guidance = context.get('user_guidance') or {}
+        if guidance.get('side') == context['runtime'].get('side') and guidance.get('stage') == context['runtime'].get('stage'):
+            facts = {**facts, 'user_guidance': guidance}
+            goal += '\n本次用户补充后的目标：' + str(guidance.get('next_goal') or '')
+        else:
+            guidance = {}
         serial = context['runtime']['serial']
         observation = initial_observation or self._capture(task_id, serial, goal, generation=generation)
         platform = facts.get('platform') or context.get(context['runtime']['side'].lower() + '_platform')
@@ -135,7 +142,7 @@ class FusedWorkflow(AlgorithmWorkflow):
             context['latest_observation'] = observation
             sent_steps = context['runtime'].get('sent_action_sequence', 0) - first_sequence
             if observation.get('package') and platform and not self._observation_platform(observation, platform):
-                if sent_steps >= max_steps or refreshes >= 6:
+                if sent_steps >= max_steps or refreshes >= MAX_ATTEMPTS:
                     self._human(task_id, context, generation, 'platform_verification', '局部导航已达到预算',
                                 '已发送动作或未发送校验刷新达到各自上限。' + goal, context['runtime']['stage'])
                 sequence = context['runtime'].get('sent_action_sequence', 0)
@@ -147,10 +154,14 @@ class FusedWorkflow(AlgorithmWorkflow):
                     refreshes += 1
                 continue
             page = self._fast_page(observation)
+            if page:
+                self._record_page(task_id, context, generation, observation, page)
             if page and page.get('page_type') in {'LOGIN', 'VERIFICATION'}:
                 self._human(task_id, context, generation, 'platform_verification', '请完成登录或平台验证',
                             '请在手机完成验证，再明确点击继续。', context['runtime']['stage'])
             at_goal = page and expected and self._page_matches(page, expected, platform)
+            if facts.get('exact_submitted_url'):
+                at_goal = False  # Open the submitted link, even when an older detail is visible.
             if at_goal and facts.get('navigation_intent') == 'SEARCH':
                 at_goal = self._search_ready(context, facts, page)
             if at_goal and facts.get('navigation_intent') == 'RETURN_RESULTS':
@@ -162,17 +173,22 @@ class FusedWorkflow(AlgorithmWorkflow):
             if sent_steps >= max_steps:
                 self._human(task_id, context, generation, 'platform_verification', '局部导航已达到动作预算',
                             '本次实际发送的导航动作已达上限。' + goal, context['runtime']['stage'])
-            if refreshes >= 6:
+            if refreshes >= MAX_ATTEMPTS:
                 self._human(task_id, context, generation, 'platform_verification', '目标局部校验尚未通过',
-                            '已刷新校验 6 次，均未发送对应动作。已有业务进度保留。' + goal, context['runtime']['stage'])
-            operation = self._local_operation(task_id, context, observation, page or {}, facts)
+                            '本次校验已尝试 3 次，达到首次加 2 次重试的上限。请补充说明或截图后重新分析。' + goal, context['runtime']['stage'])
+            if facts.get('exact_submitted_url'):
+                operation = {'goal_reached': False, 'requires_user': False, 'action': {
+                    'type': 'open_link', 'url': facts['exact_submitted_url'], 'platform': platform,
+                    'target_text': '用户提供的商品链接', 'expected_effect': 'The submitted product detail is loaded'}}
+            else:
+                operation = None if guidance else self._local_operation(task_id, context, observation, page or {}, facts)
             if operation is None:
                 fg, native = observation.get('foreground') or {}, observation.get('native_state') or {}
                 window_key = (observation.get('package'), fg.get('window_id') or native.get('windowId')
                               or fg.get('activity') or (page or {}).get('page_type', 'UNKNOWN'))
-                if calls >= 4 or window_calls.get(window_key, 0) >= 2:
+                if calls >= MAX_ATTEMPTS or window_calls.get(window_key, 0) >= MAX_ATTEMPTS:
                     self._human(task_id, context, generation, 'platform_verification', '局部导航需要确认',
-                                '当前窗口已达到两次识别预算或本次导航达到总预算，仍无法确定安全动作。' + goal, context['runtime']['stage'])
+                                '已达到首次加 2 次重试的识别上限，仍无法确定安全动作。' + goal, context['runtime']['stage'])
                 result = self._call('navigator', task_id, generation,
                     {'subtask': 'navigate_once', 'goal': goal, 'facts': facts, 'expected_page': expected,
                      'remaining_actions': max_steps - sent_steps, 'previous_action': signatures[-1:]}, [observation])
@@ -181,7 +197,7 @@ class FusedWorkflow(AlgorithmWorkflow):
                 operation = result['data']
                 page = operation['page']
                 self._record_page(task_id, context, generation, observation, page)
-                local = self._local_operation(task_id, context, observation, page, facts)
+                local = None if guidance else self._local_operation(task_id, context, observation, page, facts)
                 if local is not None:
                     operation = local
             if page and page.get('page_type') in {'LOGIN', 'VERIFICATION'}:
@@ -197,6 +213,7 @@ class FusedWorkflow(AlgorithmWorkflow):
                     self._human(task_id, context, generation, 'platform_verification', '搜索结果尚未确认', goal, context['runtime']['stage'])
                 return observation, page or {}
             action = operation.get('action') or {}
+            page = page or {}
             if action.get('type') in {None, 'none'}:
                 self._human(task_id, context, generation, 'platform_verification', '局部导航已达到预算', goal, context['runtime']['stage'])
             if facts.get('navigation_intent') == 'OPEN_SELECTED' and action.get('type') == 'swipe':

@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 from .offers import review_offers
 from .quote_review import cart_review_feedback, cart_review_gate, cart_review_instructions
 from .cart_selection import observed_selection
+from .recovery import submitted_product_link
 
 PLATFORMS = {"TAOBAO_FAMILY", "JD"}
 CANDIDATE_LIMIT = 3
@@ -164,6 +165,23 @@ class AlgorithmWorkflow:
 
     def _demand(self, task_id, context, generation):
         task = self.store.get_task(task_id)
+        link = submitted_product_link(task['input'])
+        if link:
+            url, platform = link
+            selected_platform = task['input'].get('source_platform', 'AUTO')
+            if selected_platform not in {'AUTO', platform}:
+                self._human(task_id, context, generation, 'clarify', '链接与所选平台不同',
+                            '请使用与链接一致的平台创建任务，或提供当前平台的商品链接。', 'demand')
+            self._start_understood_demand(task_id, context, generation, {
+                'product_goal': '用户提供的商品链接', 'source_platform': platform, 'input_kind': 'LINK',
+                'source_link': url, 'search_query': '', 'requirements': [task['input'].get('requirements') or ''],
+                'requested_quantity': task['input'].get('quantity', 1), 'known_attributes': [], 'unknowns': [],
+                'requires_clarification': False, 'clarification_question': None})
+            context['source_link'] = url
+            self.store.event(task_id, 'PRODUCT_LINK_ACCEPTED', role='runtime',
+                             message='已识别商品链接，跳过购买目标和搜索候选，直接核对详情', data={'url': url, 'platform': platform})
+            self._save(task_id, context, generation)
+            return
         bundle = context.get('current_product_options') or {}
         confirmation = context.pop('current_product_confirmation', None) or {}
         if bundle and confirmation.get('research_id') == bundle.get('id'):
@@ -191,7 +209,8 @@ class AlgorithmWorkflow:
                  'human_clarifications': context.get('human_notes', [])}
         network_failure = None
         try:
-            response = self._call('demand', task_id, generation, facts, task['input'].get('images', []))
+            response = self._call('demand', task_id, generation, facts,
+                                  (task['input'].get('images', []) + context.get('demand_supplement_images', []))[-8:])
         except RuntimeError as error:
             if not web or getattr(error, 'error_kind', None) != 'transport':
                 raise
@@ -310,7 +329,8 @@ class AlgorithmWorkflow:
         if side == "source" and context.get("source_link"):
             facts["exact_submitted_url"] = context["source_link"]
             observation, _ = self._drive(task_id, context, generation,
-                                         "Open the exact submitted product link in its native shopping app and reach its product detail. Do not select SKU or add anything.", facts)
+                                         "Open the exact submitted product link in its native shopping app and reach its product detail. Do not select SKU or add anything.",
+                                         {**facts, 'navigation_intent': 'OPEN_PRODUCT_LINK'}, stop_at_page='PRODUCT_DETAIL')
             context["runtime"]["stage"] = "detail_offer"
             self._read_detail(task_id, context, generation, observation, candidate=None)
             self._save(task_id, context, generation, phase="DETAIL")
@@ -588,7 +608,9 @@ class AlgorithmWorkflow:
             context['runtime'].pop('candidate_return_pending', None)
             self._save(task_id, context, generation)
         observation = (self._open_recorded_candidate(task_id, context, generation, candidate)
-                       if hasattr(self, '_open_recorded_candidate') else None)
+                       if hasattr(self, '_open_recorded_candidate') and not (
+                           (context.get('user_guidance') or {}).get('stage') == 'open_candidate'
+                           and (context.get('user_guidance') or {}).get('side') == context['runtime'].get('side')) else None)
         if observation is None:
             observation, _ = self._drive(task_id, context, generation,
                                      "Open the explicitly chosen product card and STOP at its loaded product detail. If already on product detail, the navigation goal is reached. When the chosen card is offscreen in loaded search results, scroll the results within the remaining action budget to locate that exact card. Use candidate_location_hint.initial_scroll_direction for the initial search direction, then fresh visible evidence to decide subsequent scrolling. EARLIER_RESULTS means scroll toward the top (finger downward). If fresh visible evidence already establishes the top and the card is absent, search toward later results instead of following the historical direction. Missing a card in one viewport alone does not require human verification. The historical hint is not proof of the current list position or product identity. Tap only a currently visible card matching the chosen title, shop and distinguishing attributes; do not substitute another shop or similar product. Never enter its shop to verify identity; extraction and review happen after navigation. Do not replay saved coordinates, choose SKU, or add to cart.",
