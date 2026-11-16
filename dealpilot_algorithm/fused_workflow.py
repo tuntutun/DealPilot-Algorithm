@@ -74,7 +74,10 @@ class FusedWorkflow(AlgorithmWorkflow):
         if page.get('page_type') in {'LOGIN', 'VERIFICATION'}:
             self._human(task_id, context, generation, 'platform_verification', '请完成登录或平台验证',
                         '请在手机完成验证并返回当前商品，再点击继续。', context['runtime']['stage'])
-        if (not _popup_retry and any(o.get('blocking') for o in page.get('overlays', []))
+        blocking = [o for o in page.get('overlays', []) if o.get('blocking')
+                    and not (subtask == 'READ_OFFERS' and page.get('page_type') == 'OFFER_PANEL'
+                             and o.get('type') in {'PANEL', 'OFFER_PANEL', 'DISCOUNT_PANEL', 'PROMOTION_PANEL'})]
+        if (not _popup_retry and blocking
                 and hasattr(self, '_settle_page_popups')):
             # A model-discovered ad joins the same local, current-target guard
             # as OCR/native ads; preserve the business stage and read the new frame.
@@ -457,14 +460,14 @@ class FusedWorkflow(AlgorithmWorkflow):
                     progress['open_attempts'] = 0
                     self._save(task_id, context, generation)
                     self._human(task_id, context, generation, 'platform_verification', '优惠入口尚未打开',
-                                '两次尝试后仍在商品详情，已停止重复读取。请移开遮挡入口的系统悬浮按钮后继续，将重新定位优惠入口。', 'detail_offer')
+                                '当前画面仍是商品详情，尚未确认优惠面板打开。已保留详情信息；请手动展开优惠后继续。', 'detail_offer')
             response = self._info(task_id, context, generation, observation, 'READ_OFFERS', product=context.get(side + '_detail'))
             observation = response.pop('_read_observation', observation)
             if self._page_matches(response['data']['page'], 'PRODUCT_DETAIL', context[side + '_platform']):
                 progress.update(stage='ENTRY_READ', panel_opened=False, entry_observation=observation, open_attempts=0)
                 self._save(task_id, context, generation)
                 self._human(task_id, context, generation, 'platform_verification', '优惠面板尚未打开',
-                            '当前截图仍是详情页，已回退到入口定位。请处理遮挡后继续，不会反复把详情当优惠面板读取。', 'detail_offer')
+                            '当前截图仍是详情页，已保留详情信息并停止重复读取。请手动展开优惠后继续。', 'detail_offer')
             self._need_page(task_id, context, generation, response['data']['page'], 'OFFER_PANEL')
             progress.update(stage='PANEL_OBSERVED', panel_opened=True)
             promotion = {**response, 'data': response['data']['discount']}

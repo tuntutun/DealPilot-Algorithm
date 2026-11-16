@@ -61,7 +61,7 @@ DATA_SCHEMAS = {
         candidate_issues=arr(obj(candidate_id=S, issues=arr())), blocking=B),
     "promotion": obj(offers=arr(obj(label=S, type=S, kind=enum(*OFFER_KINDS), amount_minor=NI,
         threshold_minor=NI, percent_off=NI, scope=enum(*OFFER_SCOPES), state=enum(*OFFER_STATES),
-        stacking=enum(*OFFER_STACKING), condition=S, applied=enum("APPLIED", "CONDITIONAL", "UNKNOWN"),
+        stacking=enum(*OFFER_STACKING), condition=NS, applied=enum("APPLIED", "CONDITIONAL", "UNKNOWN"),
         source_text=S, evidence_ref=S)), cart_threshold_notes=arr(),
         need_open_panel=B, panel_x=NI, panel_y=NI, return_required=B, summary=S, unknowns=arr()),
     "diagnosis": obj(failure_category=S, observed_facts=arr(), hypotheses=arr(), next_goal=S,
@@ -199,6 +199,7 @@ def guidance_for(role, subtask=None):
 
 
 PURCHASE_GOALS_GUIDANCE = """你是通用品类的购买需求理解角色。输入是用户原话、链接、图片和本次补充；目标是返回可选择的结果，帮助用户确认想买什么。
+严格使用 output_schema：顶层只有 status、summary、data、evidence_refs、missing_fields、conflicts。购买选项放在 data.product_options，不输出 proposed_goals 或 input_understanding。未知字段按契约填 null 或空数组，不能省略必填字段。
 固定流程：理解原话→输出2至3个具体购买目标或可执行购买方向→用户选择→运行器用选定search_query去购物站内搜索。不得自行替用户选定，不要求用户先填问卷；已明确唯一商品时可只给1项，不硬凑数量。
 所有选项必须遵守用户已明确的品牌、系列、最新、最高配、用途、场景、预算等条件，不能为凑数加入旧款、降配、外出款代替家用款或其他偏题备选。满足条件的真实结果只有1至2项就保留实际数量。不同解释需说明比较范围，不将同一分支的旧代当最新。用户未给性别、肤质等个人偏好时，选项应覆盖不同可能解释或中性方向，不默认全部为男性或同一肤质；不要把未核实的官网、发布日期、最高配置写成确定理由。
 不写死品牌、型号、官网或品类名单。每项给name、category、动态attributes（最多5项本次相关的键值）、可执行search_query、30字以内reason和关键unknowns。具体商品名应有依据；不能确定具体款时给清楚的系列/用途方向，不虚构SKU或把假设当用户要求。
