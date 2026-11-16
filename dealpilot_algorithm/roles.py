@@ -88,6 +88,7 @@ def schema_for(role, subtask=None):
     # Candidate calls do not generate unused cart/quote/configuration sections.
     fields = {('product_extractor', 'CANDIDATES'): ('candidates', 'has_more', 'viewport_signature'),
               ('product_matcher', 'rank_candidates'): ('assessments',),
+              ('evidence_reviewer', 'verify_opened_detail_identity'): ('verdict', 'target_identity_supported', 'issues', 'blocking'),
               ('evidence_reviewer', 'verify_candidate_facts'): ('verdict', 'candidate_issues', 'issues', 'blocking')}
     selected = fields.get((role, subtask))
     if selected is None:
@@ -182,6 +183,7 @@ PC OCR 仅为辅助，原图为准。summary 简短，不重复列出全部条�
 
 DETAIL_ENTRY_GUIDANCE = """只核对本图已打开的商品身份，并定位主图下方优惠明细入口。chosen_candidate是待核对的列表信息，不是本图证据。
 page如实填写当前页面和遮挡。details只抄当前图可见商品标题、店铺和配置；未看到完整SKU或最新款证据就保留未知，不为打开优惠提前推断。
+identity_supported只表示是否打开所选商品链接：标题/品牌/系列与所选商品相符即可为true。多规格商品尚未选定SKU、列表参数与某个可选配置不同、数量/购物车合计尚未出现，都不表示打开错商品，仅记missing_fields。conflicts只写本图明确显示的不同品牌、不同商品或不同店铺等链接身份矛盾。
 入口可见且未展开时discount.need_open_panel=true，panel_x/panel_y给本图真实入口坐标，return_required=false。此时offers=[]，优惠条款留待展开后读取，不在本步骤推算优惠或价格。
 本图确有完整可见条款时按原文填写；未发现入口或条款时如实列未知。身份不清或遮挡不能伪造成功。
 identity_bounds为本图商品标题区域[x1,y1,x2,y2]；footer_bounds为底部主要加购/购买按钮区域，避开收藏数字、客服和轮播，无法确定就给空数组。
@@ -195,7 +197,15 @@ def guidance_for(role, subtask=None):
         return OFFERS_GUIDANCE
     if role == 'page_info' and subtask == 'DETAIL_OFFER_ENTRY':
         return DETAIL_ENTRY_GUIDANCE
+    if role == 'evidence_reviewer' and subtask == 'verify_opened_detail_identity':
+        return DETAIL_IDENTITY_GUIDANCE
     return ROLE_GUIDANCE[role]
+
+
+DETAIL_IDENTITY_GUIDANCE = """仅核查是否打开了用户已选的商品链接，不复核SKU或购物车报价。
+独立看本图的商品标题、品牌、系列和可见店铺，与chosen_candidate比较。多型号/多规格链接可以包含所选型号，未选择具体规格不算打开错商品。不要把未展示的配置、未选SKU、数量、勾选、合计、优惠条件或最新款证据作为本阶段的阻塞条件。
+能确认同一商品链接则verdict=SUPPORTED、target_identity_supported=true、blocking=false。信息未完整展示则verdict=INSUFFICIENT、blocking=false，把未知信息写入missing_fields，保留后续选规格与购物车核验。不得要求用户重新确认已选商品。
+只有当前截图明确显示不同商品/品牌/店铺等链接身份矛盾，才verdict=CONFLICT、target_identity_supported=false、blocking=true；conflicts须同时列明所选身份与本图相反的原文。商品内可选规格或列表参数差异不是链接身份矛盾。只输出本子任务契约，禁止输出configuration_supported、quantity_supported、total_supported等购物车字段。summary及issues使用简短中文。"""
 
 
 PURCHASE_GOALS_GUIDANCE = """你是通用品类的购买需求理解角色。输入是用户原话、链接、图片和本次补充；目标是返回可选择的结果，帮助用户确认想买什么。
