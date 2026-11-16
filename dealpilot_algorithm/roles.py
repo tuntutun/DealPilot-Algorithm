@@ -197,9 +197,34 @@ def guidance_for(role, subtask=None):
         return OFFERS_GUIDANCE
     if role == 'page_info' and subtask == 'DETAIL_OFFER_ENTRY':
         return DETAIL_ENTRY_GUIDANCE
+    if role == 'page_info' and subtask == 'CART_FACTS':
+        return CART_FACTS_GUIDANCE
+    if role == 'product_extractor' and subtask == 'CART':
+        return ROLE_GUIDANCE[role] + CART_SELECTION_GUIDANCE + '\n只读取当前事实，condition_flags只记录可见价格条件和勾选状态，不输出容量/SKU需求比较结论。'
+    if role == 'evidence_reviewer' and subtask == 'verify_cart_quote':
+        return ROLE_GUIDANCE[role] + CART_SELECTION_GUIDANCE
     if role == 'evidence_reviewer' and subtask == 'verify_opened_detail_identity':
         return DETAIL_IDENTITY_GUIDANCE
     return ROLE_GUIDANCE[role]
+
+
+CART_SELECTION_GUIDANCE = """
+规格依据必须按阶段区分：listing_reference/expected_product是商品链接身份参考，其标题中的容量/颜色等不是用户最终规格要求，选择搜索候选不等于锁定规格。
+SOURCE：用户已在详情中亲自选规格并加购，当前购物车可见配置是实际选择；observed_cart_selection是本轮加购后的观察，不是已验证报价。不能因为列表标题256GB而购物车512GB就报告冲突或要求重新加购/重复确认。真实用户原话中的明确要求保留，不能从自动生成的选候选、点继续记录推导要求。
+TARGET：actual_source_selection来自已验证来源购物车，才是跨平台配置基准；目标平台候选标题不能覆盖它。当前图明确不同的品牌/型号/配置仍须报告冲突；看不清的字段记missing_fields，不补造。目标行身份、数量、勾选和合计仍须独立看图核实。
+"""
+
+
+CART_FACTS_GUIDANCE = """只读取本图购物车事实，不做规格需求判定，不规划导航。
+page如实反映当前图的平台、页面类型、加载状态和遮挡。target_found表示能否唯一定位所选商品链接对应的行；不能仅凭列表容量与本图不同就判定目标不存在。多个同款行无法区分时保留未知，不猜新增时间。
+product_title/shop/configuration按当前行原文记录，不能用列表或历史规格覆盖本图；quantity、selected_count、selected_target_only、底部total_text/total_minor分别读取。不得用单价乘数量推合计，结算按钮行数不是件数，未知数值填null。
+condition_flags只记录当前图可见的价格条件、未勾选等状态，不输出CAPACITY_MISMATCH/SKU_MISMATCH等需求比较结论。conflicts不比较列表规格和实际SKU；真正的商品身份矛盾如实保留，规格比较由独立报价复核处理。
+page.landmarks给真实的全选框、目标行勾选框、商品标题、底部合计、购物车入口；勾选框坐标和图片坐标分开。PC OCR仅辅助，对照原图。summary不超过80字。
+""" + CART_SELECTION_GUIDANCE
+
+ROLE_GUIDANCE['navigator'] += """
+购物车导航依据facts.target_cart_facts定位当前实际商品行，列表候选不是最终SKU要求。导航只验证行位置和动作条件，不重复做规格需求判断；配置比较留给独立报价复核。不要因历史列表参数与用户加购后配置不同而暂停勾选；当前图不同商品、遮挡或无法唯一定位仍须如实处理。
+"""
 
 
 DETAIL_IDENTITY_GUIDANCE = """仅核查是否打开了用户已选的商品链接，不复核SKU或购物车报价。

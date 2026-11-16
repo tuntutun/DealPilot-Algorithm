@@ -11,6 +11,7 @@ from datetime import date
 from urllib.parse import urlparse
 from .offers import review_offers
 from .quote_review import cart_review_feedback, cart_review_gate, cart_review_instructions
+from .cart_selection import observed_selection
 
 PLATFORMS = {"TAOBAO_FAMILY", "JD"}
 CANDIDATE_LIMIT = 3
@@ -885,6 +886,9 @@ class AlgorithmWorkflow:
             self._human(task_id, context, generation, "platform_verification", "购物车目标行尚未确认",
                         "当前证据不足以确定目标行。请确认商品规格；数量不符与未勾选会单独处理，不代表未加购。", "cart")
         context[side + "_cart_target"] = cart
+        selection = observed_selection(cart, observation)
+        if selection:
+            context[side + '_cart_selection'] = selection
         state["cart_step"] = "zero"
         self._save(task_id, context, generation)
         return observation, cart
