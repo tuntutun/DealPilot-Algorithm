@@ -456,7 +456,7 @@ class FusedWorkflow(AlgorithmWorkflow):
                 progress['open_attempts'] = progress.get('open_attempts', 0) + 1
                 self._save(task_id, context, generation)
                 observation, opened_page = self._drive(task_id, context, generation,
-                    'Open discount details below the product image. The local runtime handles authorized ordinary promotion claims; never enter paid membership.',
+                    'Open discount details below the product image. Record visible packets and coupons only; never claim, receive or open a packet, or enter paid membership.',
                     {'navigation_intent': 'OPEN_OFFERS', 'platform': context[side + '_platform'],
                      'discount_entry': promotion['data']}, max_steps=3, stop_at_page='OFFER_PANEL', initial_observation=observation)
                 verified = self._page_matches(opened_page, 'OFFER_PANEL', context[side + '_platform'])

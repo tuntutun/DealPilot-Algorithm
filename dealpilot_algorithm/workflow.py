@@ -864,7 +864,7 @@ class AlgorithmWorkflow:
         claims = [o.get('label') for o in review['offers'] if o.get('available') is not False
                   and o.get('state') == 'CLAIMABLE' and o.get('kind') not in {'MEMBER', 'PAYMENT', 'TRADE_IN', 'SUBSIDY'}]
         if claims:
-            steps.append('待领普通优惠：%s。领取后需重新核对购物车，当前报价不预扣。' % '、'.join(claims[:5]))
+            steps.append('仅记录可领取优惠：%s。不自动领取，当前报价不预扣。' % '、'.join(claims[:5]))
         if quote.get('conditional_price') or any(o.get('applied') != 'APPLIED'
                 and o.get('kind') in {'MEMBER', 'PAYMENT', 'TRADE_IN', 'SUBSIDY'} for o in review['offers']):
             steps.append('国补、会员、支付或以旧换新价格需相应资格及页面证据，未兑现部分不计入当前报价。')
