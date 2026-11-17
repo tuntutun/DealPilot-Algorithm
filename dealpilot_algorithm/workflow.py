@@ -203,6 +203,9 @@ class AlgorithmWorkflow:
             return self._start_understood_demand(task_id, context, generation, demand)
         temporal = _needs_current_product(task['input'].get('text', ''))
         web = temporal and bool(getattr(self.engine, 'supports_web_research', False))
+        needs_setup = getattr(self.engine, 'research_configuration_required', None)
+        if web and callable(needs_setup) and needs_setup() is True:
+            return self._search_configuration_handoff(task_id, context, generation)
         today = date.today().isoformat()
         facts = {'subtask': 'propose_purchase_goals', 'current_date': today,
                  'temporal_requirement': temporal, 'web_search': web,
@@ -212,6 +215,8 @@ class AlgorithmWorkflow:
             response = self._call('demand', task_id, generation, facts,
                                   (task['input'].get('images', []) + context.get('demand_supplement_images', []))[-8:])
         except RuntimeError as error:
+            if web and getattr(error, 'error_kind', None) == 'research_configuration':
+                return self._search_configuration_handoff(task_id, context, generation)
             if not web or getattr(error, 'error_kind', None) != 'transport':
                 raise
             self._check(task_id, generation)
@@ -259,6 +264,11 @@ class AlgorithmWorkflow:
             return
         self._human(task_id, context, generation, 'clarify', '请补充购买目标',
                     response['data'].get('clarification_question') or '请说明你想买的商品或用途。', 'demand')
+
+    def _search_configuration_handoff(self, task_id, context, generation):
+        return self._human(task_id, context, generation, 'configure_search', '请配置千问联网搜索',
+            '本次需求需要联网核实。请打开顶部“模型设置”，填写“千问 · 联网检索资料”的 API Key 并保存，'
+            '再点“已完成，继续任务”。豆包继续负责页面理解和结果整理；配置前不会用记忆推断最新款。', 'demand')
 
     def _start_understood_demand(self, task_id, context, generation, demand):
         task = self.store.get_task(task_id)
