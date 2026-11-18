@@ -77,6 +77,11 @@ SCHEMAS = {role: obj(status=enum("SUCCESS", "PARTIAL", "WAITING_USER", "FAILED")
 
 
 def _base_schema_for(role, subtask=None):
+    if role == 'demand' and subtask == 'prepare_platform_search':
+        return obj(status=SCHEMAS['demand']['properties']['status'], summary=S,
+                   data=obj(product_goal=S, source_platform=enum('TAOBAO_FAMILY', 'JD', 'UNKNOWN'),
+                            search_query={'type': 'string', 'maxLength': 120}, requirements=arr(), unknowns=arr()),
+                   evidence_refs=arr(), missing_fields=arr(), conflicts=arr())
     if role == 'demand' and subtask == 'interpret_supplement':
         return obj(status=enum('SUCCESS', 'PARTIAL', 'WAITING_USER', 'FAILED'), summary=S,
                    data=obj(understanding=S, decision=enum('CONTINUE_CURRENT', 'REINTERPRET_DEMAND', 'WAIT_USER'),
@@ -191,6 +196,10 @@ DETAIL_DISCOUNT_READER_GUIDANCE = """仅定位当前详情优惠入口并读取�
 
 
 def guidance_for(role, subtask=None, section=None):
+    if role == 'demand' and subtask == 'prepare_platform_search':
+        return ('结合本次文字、参考图以及联网资料，确定购物者要搜索的商品范围和一个可直接输入站内的搜索词。'
+                '保留明确指定的品牌、型号和规格。意向较宽时按共同品类和用途搜索，具体款式留到平台结果页选择。'
+                '最新款或上市信息需要本次来源支持。用户提供的商品直链优先，真实站内报价留到购物 App 核实。')
     if role == 'page_info' and subtask == 'DETAIL_OFFER_ENTRY' and section:
         return DETAIL_IDENTITY_READER_GUIDANCE if section == 'identity' else DETAIL_DISCOUNT_READER_GUIDANCE
     if role == 'demand' and subtask == 'interpret_supplement':
