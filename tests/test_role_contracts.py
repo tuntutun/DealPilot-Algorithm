@@ -53,6 +53,7 @@ class OutputContractTests(unittest.TestCase):
         prompts = [COMMON, *ROLE_GUIDANCE.values()]
         prompts += [guidance_for(role, task, section) for role, task, section in (
             ('demand', 'interpret_supplement', None), ('demand', 'propose_purchase_goals', None),
+            ('demand', 'prepare_platform_search', None),
             ('page_info', 'READ_OFFERS', None), ('page_info', 'CART_FACTS', None),
             ('page_info', 'DETAIL_OFFER_ENTRY', None), ('page_info', 'DETAIL_OFFER_ENTRY', 'identity'),
             ('page_info', 'DETAIL_OFFER_ENTRY', 'discount'),
