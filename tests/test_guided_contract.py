@@ -1,0 +1,25 @@
+import unittest
+from dealpilot_algorithm.guided_contract import execution_contract, model_contract, schema_for_guided
+
+
+class GuidedContractTests(unittest.TestCase):
+    def test_contract_cannot_be_modified_by_one_request(self):
+        first = model_contract('page_info', 'READ_OFFERS')
+        first['permissions']['pay'] = True
+        self.assertFalse(execution_contract()['permissions']['pay'])
+        self.assertEqual(execution_contract()['selection']['semantic_verification_stage'], 'cart')
+        self.assertFalse(execution_contract()['retry']['replay_uncertain_add'])
+
+    def test_offer_and_selection_rules_belong_to_closed_json_contracts(self):
+        schema = schema_for_guided('page_info', 'READ_OFFERS')
+        def check(node):
+            if node.get('type') == 'object':
+                self.assertFalse(node['additionalProperties'])
+                self.assertEqual(set(node['properties']), set(node['required']))
+                for child in node['properties'].values(): check(child)
+            if 'items' in node: check(node['items'])
+        check(schema)
+        discount = schema['properties']['data']['properties']['discount']['properties']
+        self.assertIn('source_fragments', discount['offers']['items']['required'])
+        self.assertIn('display_price', discount)
+        self.assertEqual(model_contract('evidence_reviewer', 'verify_user_selection_in_cart')['comparison']['reference_image_index'], 0)
