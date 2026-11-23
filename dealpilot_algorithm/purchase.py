@@ -1,0 +1,70 @@
+"""Evidence-backed purchase presentation. Never subtract a coupon from an observed total.
+
+PriceLens informs monetary roles and provenance; ValuSee informs field-level gaps;
+Q-calculator/McD-saver inform the separation of candidate plans from actual quotes.
+This module is an original implementation, not an imported upstream runtime.
+"""
+import hashlib
+import json
+import re
+
+
+def offer_ledger(offers, platform=None, product=None, shop=None):
+    rows=[]
+    for source in offers:
+        if source.get('verification') != 'image_verified':
+            continue
+        row=dict(source)
+        text=str(row.get('text') or row.get('source_text') or '')
+        kind=row.get('kind')
+        benefit=('points' if kind == 'POINTS' or re.search(r'积分|淘金币',text) else
+                 'gift' if kind == 'GIFT' or re.search(r'赠品|赠送|赠礼',text) else
+                 'later_reward' if re.search(r'返现|返利|返红包',text) else 'cash_discount')
+        state=row.get('state')
+        claim={'CLAIMED':'claimed','CLAIMABLE':'claimable','SOLD_OUT':'unavailable','EXPIRED':'unavailable'}.get(state,'unknown')
+        applied=('cart' if row.get('application') == 'applied' and row.get('applied_in') == 'cart' else
+                 'detail_display' if row.get('application') == 'applied' else 'unconfirmed')
+        identity=[platform,shop,product,row.get('scope'),text,row.get('offer_id')]
+        row.update(fact_id=hashlib.sha256(json.dumps(identity,ensure_ascii=False).encode()).hexdigest()[:20],
+                   platform=platform,product=product,shop=shop,benefit_type=benefit,
+                   claim_status=claim,application_basis=applied,
+                   eligibility='unavailable' if row.get('available') is False else 'unconfirmed',
+                   source_text=text,evidence_refs=list(dict.fromkeys(row.get('evidence_refs') or [row.get('evidence_ref')])) )
+        if benefit != 'cash_discount':
+            row.update(amount_minor=None,threshold_minor=None,percent_off=None,application_basis='not_cash')
+        rows.append(row)
+    return rows
+
+
+def purchase_report(target, *, quote_verified=False):
+    cart=target.get('cart') or {}
+    ledger=offer_ledger(target.get('offers',[]),target.get('platform'),
+                        cart.get('title') or target.get('title'),cart.get('shop') or (target.get('detail_facts') or {}).get('shop'))
+    # A caller must pass the cart gate. A plausible amount or a coupon marked
+    # AUTO_APPLIED cannot grant verification by itself.
+    amount=cart.get('target_total_minor')
+    verified=bool(quote_verified and type(amount) is int and amount>=0 and target.get('cart_frame_ref'))
+    baseline={'id':'current_selection','label':'按当前选择购买','status':'verified' if verified else 'pending',
+              'amount_minor':amount if verified else None,'price_basis':'cart_selected_total',
+              'evidence_ref':target.get('cart_frame_ref'),'observed_at':target.get('cart_observed_at'),
+              'product':cart.get('title'),'configuration':cart.get('expected_spec') or cart.get('spec'),
+              'quantity':cart.get('quantity'),'shop':cart.get('shop'),
+              'extra_spend_minor':0,'savings_minor':None}
+    opportunities=[]
+    for row in ledger:
+        if (row['benefit_type']!='cash_discount' or row['application_basis']!='unconfirmed'
+                or row['eligibility']=='unavailable'):
+            continue
+        opportunities.append({'id':row['fact_id'],'label':row.get('label') or row['source_text'],
+            'status':'conditions_pending','amount_minor':None,'savings_minor':None,
+            'condition':row.get('condition') or row['source_text'],
+            'evidence_refs':row['evidence_refs'],
+            'missing':['适用本次规格和账户的条件','是否已包含在当前合计','方案实际价格'],
+            'execution':'not_available'})
+    gaps=[{**g,'blocks_cart_quote':False,'severity':'supplemental'}
+          for g in target.get('offer_missing_information',[])]
+    gaps += [{**g,'blocks_cart_quote':True,'severity':'blocking'} for g in target.get('cart_missing_information',[])]
+    return {'version':1,'baseline':baseline,'offer_ledger':ledger,
+            'opportunities':opportunities[:2],'additional_opportunity_count':max(0,len(opportunities)-2),
+            'benefits':[r for r in ledger if r['benefit_type']!='cash_discount'],
+            'missing_information':gaps,'trial_status':'not_started'}
