@@ -19,6 +19,10 @@ class GuidedContractTests(unittest.TestCase):
                 for child in node['properties'].values(): check(child)
             if 'items' in node: check(node['items'])
         check(schema)
+        cart_schema=schema_for_guided('page_info','CART_FACTS')
+        check(cart_schema)
+        cart=cart_schema['properties']['data']['properties']['cart']
+        self.assertTrue({'row_bounds','checkbox_bounds','quantity_bounds'}.issubset(cart['required']))
         discount = schema['properties']['data']['properties']['discount']['properties']
         self.assertIn('source_fragments', discount['offers']['items']['required'])
         self.assertIn('display_price', discount)
