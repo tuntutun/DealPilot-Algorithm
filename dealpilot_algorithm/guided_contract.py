@@ -41,6 +41,11 @@ def schema_for_guided(role, subtask=None, section=None):
             evidence_bounds=bounds(), source_fragments=arr(S))
         discount['properties']['display_price']['description'] = '当前详情展示价格，单位分；只截取对应金额与价格标签，未知为空。不是购物车已核验价。'
         discount['required'].append('display_price')
+        for item in (offer, discount['properties']['display_price']):
+            item['properties']['coordinate_space']={'type':'string','enum':['normalized_1000']}
+            item['required'].append('coordinate_space')
+            item['properties']['evidence_bounds']['items']['maximum']=1000
+            item['properties']['evidence_bounds']['description']='当前图片 0..1000 归一化矩形：左、上、右、下；只包含本条事实，未知为空数组。'
     if role == 'evidence_reviewer' and subtask == 'verify_user_selection_in_cart':
         p = schema['properties']['data']['properties']
         p['configuration_supported']['description'] = '图1用户所选规格与图2目标购物车行规格一致；不使用初始列表配置替代图1。'
