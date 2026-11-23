@@ -45,4 +45,11 @@ def schema_for_guided(role, subtask=None, section=None):
         p = schema['properties']['data']['properties']
         p['configuration_supported']['description'] = '图1用户所选规格与图2目标购物车行规格一致；不使用初始列表配置替代图1。'
         p['quantity_supported']['description'] = '图1用户所选数量与图2目标行件数一致；不使用结算按钮行数。'
+    if role == 'page_info' and subtask == 'CART_FACTS':
+        cart = schema['properties']['data']['properties']['cart']
+        cart['properties'].update(row_bounds=bounds(), checkbox_bounds=bounds(), quantity_bounds=bounds())
+        cart['required'] += ['row_bounds', 'checkbox_bounds', 'quantity_bounds']
+        cart['properties']['row_bounds']['description'] = '唯一目标商品行的原图矩形，含该行复选框、标题、规格和数量，不含店铺标题、其他商品或底栏。无法唯一定位时为空。'
+        cart['properties']['checkbox_bounds']['description'] = '该商品行左侧圆形勾选控件的原图矩形；不是店铺勾选、全选或商品图片。未知为空。'
+        cart['properties']['quantity_bounds']['description'] = '目标商品行数量数字的原图矩形，不是价格、规格容量或结算件数。未知为空。'
     return schema
