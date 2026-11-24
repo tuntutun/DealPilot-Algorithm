@@ -23,6 +23,17 @@ class PurchaseEvidenceTests(unittest.TestCase):
         self.assertFalse(report['missing_information'][0]['blocks_cart_quote'])
         self.assertFalse(report['opportunities'])
 
+    def test_user_basket_total_is_not_a_target_item_price(self):
+        result=purchase_report({'cart_frame_ref':'fresh','cart_observing':True,'cart':{
+            'quote_scope':'user_selected_cart','basket_total_minor':88000,'target_total_minor':None,
+            'selected_count':2,'selected_items':[{'title':'A','quantity':1},{'title':'B','quantity':1}],
+            'item_details_complete':True}},quote_verified=True)
+        base=result['baseline']
+        self.assertEqual(base['amount_minor'],88000)
+        self.assertEqual(base['price_basis'],'user_selected_cart_total')
+        self.assertIsNone(base['product'])
+        self.assertEqual(len(base['items']),2)
+
     def test_old_or_unverified_amount_is_never_a_verified_quote(self):
         result=purchase_report({'cart_frame_ref':'old','cart':{'target_total_minor':10000}})
         self.assertIsNone(result['baseline']['amount_minor'])

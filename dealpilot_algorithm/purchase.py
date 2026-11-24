@@ -42,7 +42,8 @@ def purchase_report(target, *, quote_verified=False):
                         cart.get('title') or target.get('title'),cart.get('shop') or (target.get('detail_facts') or {}).get('shop'))
     # A caller must pass the cart gate. A plausible amount or a coupon marked
     # AUTO_APPLIED cannot grant verification by itself.
-    amount=cart.get('target_total_minor')
+    basket=cart.get('quote_scope')=='user_selected_cart'
+    amount=cart.get('basket_total_minor') if basket else cart.get('target_total_minor')
     verified=bool(quote_verified and type(amount) is int and amount>=0 and target.get('cart_frame_ref'))
     baseline={'id':'current_selection','label':'按当前选择购买','status':'verified' if verified else 'pending',
               'amount_minor':amount if verified else None,'price_basis':'cart_selected_total',
@@ -50,6 +51,11 @@ def purchase_report(target, *, quote_verified=False):
               'product':cart.get('title'),'configuration':cart.get('expected_spec') or cart.get('spec'),
               'quantity':cart.get('quantity'),'shop':cart.get('shop'),
               'extra_spend_minor':0,'savings_minor':None}
+    if basket:
+        baseline.update(label='你勾选的待结算商品合计',price_basis='user_selected_cart_total',product=None,
+                        configuration=None,quantity=None,shop=None,selected_count=cart.get('selected_count'),
+                        items=cart.get('selected_items',[]),item_details_complete=cart.get('item_details_complete',False),
+                        observing=target.get('cart_observing',False))
     opportunities=[]
     for row in ledger:
         if (row['benefit_type']!='cash_discount' or row['application_basis']!='unconfirmed'
