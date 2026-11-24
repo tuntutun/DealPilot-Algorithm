@@ -38,11 +38,13 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
 
 def purchase_report(target, *, quote_verified=False):
     cart=target.get('cart') or {}
+    basket=cart.get('quote_scope')=='user_selected_cart'
+    detail=target.get('detail_facts') or {}
     ledger=offer_ledger(target.get('offers',[]),target.get('platform'),
-                        cart.get('title') or target.get('title'),cart.get('shop') or (target.get('detail_facts') or {}).get('shop'))
+                        (detail.get('title') or target.get('title')) if basket else cart.get('title') or target.get('title'),
+                        detail.get('shop') if basket else cart.get('shop') or detail.get('shop'))
     # A caller must pass the cart gate. A plausible amount or a coupon marked
     # AUTO_APPLIED cannot grant verification by itself.
-    basket=cart.get('quote_scope')=='user_selected_cart'
     amount=cart.get('basket_total_minor') if basket else cart.get('target_total_minor')
     verified=bool(quote_verified and type(amount) is int and amount>=0 and target.get('cart_frame_ref'))
     baseline={'id':'current_selection','label':'按当前选择购买','status':'verified' if verified else 'pending',
