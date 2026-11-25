@@ -17,9 +17,16 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
         row=dict(source)
         text=str(row.get('text') or row.get('source_text') or '')
         kind=row.get('kind')
-        benefit=('points' if kind == 'POINTS' or re.search(r'积分|淘金币',text) else
-                 'gift' if kind == 'GIFT' or re.search(r'赠品|赠送|赠礼',text) else
-                 'later_reward' if re.search(r'返现|返利|返红包',text) else 'cash_discount')
+        # Keep the complete condition in the fact, but never present interest,
+        # future coupons, points or membership perks as this basket's cash saving.
+        semantics=' '.join(str(row.get(k) or '') for k in ('text','source_text','label','condition','type'))
+        benefit=('points' if kind in {'POINTS','COINS'} or re.search(r'积分|淘金币|京豆',semantics) else
+                 'financing_benefit' if re.search(r'息费|贴息|利息|分期服务费',semantics) else
+                 'later_reward' if re.search(r'返现|返利|返红包|返.{0,8}券',semantics) else
+                 'gift' if kind == 'GIFT' or re.search(r'赠品|赠礼',semantics) else
+                 'membership_benefit' if kind == 'PERCENT_DISCOUNT' and re.search(r'开通|入会|会员',semantics) else
+                 'unconfirmed_benefit' if kind == 'PERCENT_DISCOUNT' and re.fullmatch(r'\s*\d+(?:\.\d+)?折\s*',text) and not row.get('condition') else
+                 'cash_discount')
         state=row.get('state')
         claim={'CLAIMED':'claimed','CLAIMABLE':'claimable','SOLD_OUT':'unavailable','EXPIRED':'unavailable'}.get(state,'unknown')
         applied=('cart' if row.get('application') == 'applied' and row.get('applied_in') == 'cart' else

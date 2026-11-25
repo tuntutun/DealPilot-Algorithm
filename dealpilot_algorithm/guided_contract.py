@@ -13,6 +13,23 @@ def execution_contract():
 def model_contract(role, subtask=None, section=None):
     contract = execution_contract()
     contract['task'] = {'role': role, 'subtask': subtask, 'section': section}
+    if role == 'page_info' and subtask == 'LOCATE_SELECTED_ADD_ACTION':
+        contract['visual_selection_action'] = {
+            'goal': '用户已选好规格后，从本次截图理解并定位底部加购或规格确认按钮。',
+            'input_authority': 'current_saved_screenshot_after_user_handoff',
+            'reasoning_basis': '按钮的视觉用途、当前弹层和用户已选状态；不要求固定的品类、规格标题或按钮同义词。',
+            'allowed_purposes': ['ADD_TO_CART', 'CONFIRM_SELECTED_SKU'],
+            'operation_meanings': {'entry': '商品详情页打开加购规格面板',
+                                   'confirm': '确认已选规格，可能直接完成加购',
+                                   'add': '把当前已选规格加入购物车'},
+            'forbidden_purposes': ['buy_now', 'checkout', 'submit_order', 'pay', 'claim_coupon',
+                                   'open_membership', 'change_specification', 'change_quantity'],
+            'coordinate_space': 'normalized_1000',
+            'missing_or_ambiguous_action': {'action': None, 'safe_to_tap': False},
+            'unknown_spec_does_not_hide_visible_add_button': True,
+            'missing_required_selection': '若画面明确要求先选规格，则不给可执行动作；不自行选规格。',
+            'execution': '仅返回一个定位结果，运行器核对本次图像和页面未变化后执行。',
+        }
     if subtask == 'verify_user_selection_in_cart':
         contract['comparison'] = {
             'reference_image_index': 0, 'observed_image_index': 1,
@@ -24,7 +41,20 @@ def model_contract(role, subtask=None, section=None):
 
 
 def schema_for_guided(role, subtask=None, section=None):
-    from .roles import schema_for, obj, arr, I, S, NI, NS
+    from .roles import schema_for, obj, arr, I, S, NI, NS, B, enum
+    if role == 'page_info' and subtask == 'LOCATE_SELECTED_ADD_ACTION':
+        action = obj(purpose=enum('ADD_TO_CART', 'CONFIRM_SELECTED_SKU'),
+                     label={**S, 'description': '逐字抄录当前按钮文字；用途按截图语义判断，不要求固定字面。'},
+                     bounds={'type': 'array', 'items': {'type': 'integer', 'minimum': 0, 'maximum': 1000},
+                             'minItems': 4, 'maxItems': 4,
+                             'description': '本次截图中唯一底部动作按钮的0..1000归一化矩形，左上右下，不含旁边购买按钮。'},
+                     coordinate_space=enum('normalized_1000'), operation=enum('add', 'confirm', 'entry'))
+        return obj(status=enum('SUCCESS', 'PARTIAL', 'WAITING_USER', 'FAILED'), summary=S,
+                   data=obj(frame_ref={**S, 'description': '精确引用本次输入的截图ref。'},
+                            screen_kind=enum('SKU_SELECTION', 'PRODUCT_DETAIL', 'OTHER'),
+                            action={'anyOf': [action, {'type': 'null'}]}, selected_summary=NS,
+                            quantity={**NI, 'minimum': 1}, safe_to_tap=B, reason=S),
+                   evidence_refs=arr(), missing_fields=arr(), conflicts=arr())
     schema = schema_for(role, subtask, section)
     def bounds():
         return {'type': 'array', 'items': {'type': 'integer', 'minimum': 0},

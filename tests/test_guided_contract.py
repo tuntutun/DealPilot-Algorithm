@@ -3,6 +3,21 @@ from dealpilot_algorithm.guided_contract import execution_contract, model_contra
 
 
 class GuidedContractTests(unittest.TestCase):
+    def test_visual_add_locator_has_a_closed_current_image_action_contract(self):
+        schema = schema_for_guided('page_info', 'LOCATE_SELECTED_ADD_ACTION')
+        data = schema['properties']['data']
+        action = data['properties']['action']['anyOf'][0]
+        self.assertFalse(data['additionalProperties'])
+        self.assertEqual(set(data['properties']), set(data['required']))
+        self.assertEqual(action['properties']['purpose']['enum'], ['ADD_TO_CART','CONFIRM_SELECTED_SKU'])
+        self.assertEqual(action['properties']['bounds']['items']['maximum'], 1000)
+        self.assertEqual(action['properties']['coordinate_space']['enum'], ['normalized_1000'])
+        self.assertIn({'type':'null'}, data['properties']['action']['anyOf'])
+        policy = model_contract('page_info', 'LOCATE_SELECTED_ADD_ACTION')['visual_selection_action']
+        self.assertTrue(policy['unknown_spec_does_not_hide_visible_add_button'])
+        self.assertIn('pay', policy['forbidden_purposes'])
+        self.assertIn('change_specification', policy['forbidden_purposes'])
+
     def test_contract_cannot_be_modified_by_one_request(self):
         first = model_contract('page_info', 'READ_OFFERS')
         first['permissions']['pay'] = True

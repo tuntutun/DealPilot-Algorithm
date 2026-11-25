@@ -3,6 +3,32 @@ from dealpilot_algorithm.purchase import purchase_report
 
 
 class PurchaseEvidenceTests(unittest.TestCase):
+    def test_non_cash_offer_terms_never_become_cash_discount_opportunities(self):
+        offers=[('国家贴息 白条24期息费5折 最高省息费1423.92元','PAYMENT','financing_benefit'),
+                ('下单返9折券 收货后返券','PERCENT_DISCOUNT','later_reward'),
+                ('最高返539京豆','COINS','points'),
+                ('免费开通 再享海底捞69折','PERCENT_DISCOUNT','membership_benefit'),
+                ('5折','PERCENT_DISCOUNT','unconfirmed_benefit')]
+        for text,kind,expected in offers:
+            with self.subTest(text=text):
+                report=purchase_report({'cart_frame_ref':'cart','cart':{'target_total_minor':1078800},
+                    'offers':[{'text':text,'kind':kind,'verification':'image_verified','evidence_ref':'offer',
+                               'amount_minor':142392,'percent_off':50}]},quote_verified=True)
+                fact=report['offer_ledger'][0]
+                self.assertEqual(fact['benefit_type'],expected)
+                self.assertEqual(fact['source_text'],text)
+                self.assertIsNone(fact['amount_minor'])
+                self.assertIsNone(fact['percent_off'])
+                self.assertFalse(report['opportunities'])
+                self.assertEqual(report['baseline']['amount_minor'],1078800)
+
+    def test_real_current_payment_discount_remains_a_conditional_opportunity(self):
+        report=purchase_report({'offers':[{'text':'指定银行卡支付立减140元','kind':'PAYMENT',
+            'condition':'指定银行卡','amount_minor':14000,'verification':'image_verified','evidence_ref':'offer'}]})
+        self.assertEqual(report['offer_ledger'][0]['benefit_type'],'cash_discount')
+        self.assertEqual(report['opportunities'][0]['status'],'conditions_pending')
+        self.assertIsNone(report['opportunities'][0]['savings_minor'])
+
     def test_claimed_coupon_never_reduces_observed_total_or_becomes_applied(self):
         report=purchase_report({'platform':'JD','cart_frame_ref':'cart','cart':{'target_total_minor':30000},
             'offers':[{'text':'满300减20 已领取','kind':'SHOP_COUPON','state':'CLAIMED','amount_minor':2000,
