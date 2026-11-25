@@ -1,0 +1,327 @@
+{
+  "platform": "TAOBAO_FAMILY",
+  "title": "12期免息】华为MateBook Pro 麒麟X90 Plus 970g超轻薄鸿蒙笔记本电脑 鸿蒙操作系统 华为官方旗舰店",
+  "detail_facts": {
+    "title": "【12期免息】华为MateBook Pro 麒麟X90 Plus 970g超轻薄鸿蒙笔记本电脑 鸿蒙操作系...",
+    "subsidies": [],
+    "shop": "华为｜品牌旗舰·正品保障·售后无忧",
+    "visible_attributes": [
+      {
+        "key": "机身重量",
+        "value": "970克超轻薄"
+      },
+      {
+        "key": "屏幕",
+        "value": "OLED护眼柔光屏"
+      },
+      {
+        "key": "评价关键词",
+        "value": "305人评价\"轻薄\""
+      },
+      {
+        "key": "系统",
+        "value": "鸿蒙操作系统"
+      }
+    ],
+    "subsidy_offers": [],
+    "subsidy_issues": [
+      {
+        "source": "ocr",
+        "text": "|享国补至高1500元|12K口.:",
+        "reason": "needs_independent_confirmation",
+        "ref": "21c10fbf130d4aa798a82da1a392ea51",
+        "surface": "product_detail"
+      }
+    ]
+  },
+  "offers": [
+    {
+      "label": "会员店铺优惠券（限领1张）",
+      "type": "member_shop_coupon",
+      "kind": "SHOP_COUPON",
+      "amount_minor": 500,
+      "threshold_minor": 501,
+      "percent_off": null,
+      "scope": "SHOP",
+      "state": "MEMBER_ONLY",
+      "stacking": "EXCLUSIVE",
+      "condition": "店铺优惠以下优惠不可叠加使用；已享优惠；会员店铺优惠專券(限领1张)；¥5；入会；入会后可亨；满5.01可用",
+      "applied": "CONDITIONAL",
+      "source_text": "店铺优惠以下优惠不可叠加使用；已享优惠；会员店铺优惠專券(限领1张)；¥5；入会；入会后可亨；满5.01可用",
+      "evidence_ref": "751ab8c727b64e4195debe333c223782",
+      "evidence_bounds": [
+        70,
+        1705,
+        1199,
+        1940
+      ],
+      "source_fragments": [
+        "店铺优惠以下优惠不可叠加使用",
+        "已享优惠",
+        "会员店铺优惠專券(限领1张)",
+        "¥5",
+        "入会",
+        "入会后可亨",
+        "满5.01可用"
+      ],
+      "coordinate_space": "pixels",
+      "text": "店铺优惠以下优惠不可叠加使用；已享优惠；会员店铺优惠專券(限领1张)；¥5；入会；入会后可亨；满5.01可用",
+      "available": true,
+      "evidence_binding": "model_region",
+      "application": "conditional",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "751ab8c727b64e4195debe333c223782"
+      ],
+      "applied_in": "detail_display",
+      "observed_at": "2026-11-25T05:44:11.051790+00:00"
+    },
+    {
+      "label": "天猫积分奖励",
+      "type": "POINTS",
+      "kind": "COINS",
+      "amount_minor": null,
+      "threshold_minor": null,
+      "percent_off": null,
+      "scope": "PLATFORM",
+      "state": "UNKNOWN",
+      "stacking": "UNKNOWN",
+      "condition": "购买预计可得999积分",
+      "applied": "UNKNOWN",
+      "source_text": "天猫积分购买预计可得999积分",
+      "evidence_ref": "751ab8c727b64e4195debe333c223782",
+      "evidence_bounds": [
+        28,
+        2060,
+        1204,
+        2134
+      ],
+      "source_fragments": [
+        "天猫积分购买预计可得999积分"
+      ],
+      "coordinate_space": "pixels",
+      "text": "天猫积分购买预计可得999积分",
+      "available": null,
+      "evidence_binding": "model_region",
+      "application": "observed",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "751ab8c727b64e4195debe333c223782"
+      ],
+      "applied_in": "detail_display",
+      "observed_at": "2026-11-25T05:44:11.051790+00:00"
+    },
+    {
+      "label": "5元会员店铺优惠券",
+      "type": "COUPON",
+      "kind": "SHOP_COUPON",
+      "amount_minor": 500,
+      "threshold_minor": 501,
+      "percent_off": null,
+      "scope": "SHOP",
+      "state": "MEMBER_ONLY",
+      "stacking": "UNKNOWN",
+      "condition": "¥5；会员店铺优惠專券(限领1张)；入会后可亨；满5.01可用",
+      "applied": "CONDITIONAL",
+      "source_text": "¥5；会员店铺优惠專券(限领1张)；入会后可亨；满5.01可用",
+      "evidence_ref": "751ab8c727b64e4195debe333c223782",
+      "evidence_bounds": [
+        70,
+        1821,
+        1211,
+        1990
+      ],
+      "source_fragments": [
+        "¥5",
+        "会员店铺优惠專券(限领1张)",
+        "入会后可亨",
+        "满5.01可用"
+      ],
+      "coordinate_space": "pixels",
+      "text": "¥5；会员店铺优惠專券(限领1张)；入会后可亨；满5.01可用",
+      "available": null,
+      "evidence_binding": "model_region",
+      "application": "conditional",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "751ab8c727b64e4195debe333c223782"
+      ],
+      "applied_in": "detail_display",
+      "observed_at": "2026-11-25T05:44:11.051790+00:00"
+    },
+    {
+      "label": "天猫积分奖励",
+      "type": "平台积分奖励",
+      "kind": "COINS",
+      "amount_minor": null,
+      "threshold_minor": null,
+      "percent_off": null,
+      "scope": "PLATFORM",
+      "state": "UNKNOWN",
+      "stacking": "UNKNOWN",
+      "condition": "天猫积分；购买预计可得999积分",
+      "applied": "UNKNOWN",
+      "source_text": "天猫积分；购买预计可得999积分",
+      "evidence_ref": "63fe8f35c642426a8cdfda9107574627",
+      "evidence_bounds": [
+        31,
+        2279,
+        1208,
+        2353
+      ],
+      "source_fragments": [
+        "天猫积分",
+        "购买预计可得999积分"
+      ],
+      "coordinate_space": "pixels",
+      "text": "天猫积分；购买预计可得999积分",
+      "available": null,
+      "evidence_binding": "model_region",
+      "application": "observed",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "63fe8f35c642426a8cdfda9107574627"
+      ],
+      "applied_in": "detail_display",
+      "observed_at": "2026-11-25T05:44:13.805602+00:00"
+    }
+  ],
+  "cart": {
+    "title": null,
+    "row_bounds": null,
+    "spec": null,
+    "quantity": null,
+    "selected": null,
+    "selected_count": 1,
+    "cart_total_minor": null,
+    "target_total_minor": null,
+    "threshold": null,
+    "expected_quantity": 1,
+    "matching_rows": 0,
+    "spec_conflict": false,
+    "selected_sku_in_cart": false,
+    "checkout_label": "结算(1)",
+    "checkout_condition": null,
+    "footer_diagnostic": {
+      "frame_ref": "2a233c02a9b74a54bf2f9d51136e2dc1",
+      "reason": "footer_candidate_unconfirmed"
+    },
+    "quote_scope": "user_selected_cart",
+    "user_handoff": "a0501c139bde46bc8eb4710b087deb94",
+    "basket_total_minor": null,
+    "selected_items": [],
+    "item_details_complete": false,
+    "isolation_required": false,
+    "selection_review_required": false,
+    "image_row_ref": "2a233c02a9b74a54bf2f9d51136e2dc1",
+    "reading_fingerprint": "033a5dc90f36d25b6d7e568706d836448849864006fdab799f7b38a11a5a478e",
+    "threshold_promotions": {
+      "promotions": [
+        {
+          "text": "「满5.01减5换新补贴高至800元退货生",
+          "kind": "THRESHOLD",
+          "region": "list",
+          "rule": {
+            "every": false,
+            "reduction_minor": 500,
+            "threshold_minor": 501,
+            "threshold_items": null
+          },
+          "status": "listed",
+          "applied_minor": null,
+          "gap": null,
+          "evidence_ref": "2a233c02a9b74a54bf2f9d51136e2dc1",
+          "evidence_bounds": [
+            472,
+            699,
+            1128,
+            737
+          ],
+          "verification": "image_only"
+        }
+      ],
+      "discount_summary": [],
+      "discount_total_minor": null
+    }
+  },
+  "cart_frame_ref": "2a233c02a9b74a54bf2f9d51136e2dc1",
+  "offer_missing_information": [
+    {
+      "field": "offer_evidence",
+      "reason": "reward_details_unconfirmed",
+      "evidence_ref": "751ab8c727b64e4195debe333c223782",
+      "source_text": "当前券后价己计入您的消费券、红包、购物券、淘金币等权益展",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "not_visible_in_saved_image",
+      "evidence_ref": "63fe8f35c642426a8cdfda9107574627",
+      "source_text": "会员店铺优惠券(限领1张) ¥5 满5.01可用 入会 入会后可享",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "reward_details_unconfirmed",
+      "evidence_ref": "63fe8f35c642426a8cdfda9107574627",
+      "source_text": "当前券后价己计入您的消费券、红包、购物券、淘金币等权益展",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "63fe8f35c642426a8cdfda9107574627",
+      "source_text": "满5.01可用",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "63fe8f35c642426a8cdfda9107574627",
+      "source_text": "会员店铺优惠券(限领1张)",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "not_visible_in_saved_image",
+      "evidence_ref": "63fe8f35c642426a8cdfda9107574627",
+      "source_text": "¥5 满5.01可用 会员店铺优惠券（限领1张） 入会后可享 入会",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "subsidy_offer",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "21c10fbf130d4aa798a82da1a392ea51",
+      "source_text": "|享国补至高1500元|12K口.:",
+      "scope": "product_detail",
+      "blocks_cart_quote": false,
+      "suggested_action": "confirm_subsidy_row"
+    }
+  ],
+  "cart_missing_information": [
+    {
+      "field": "待结算合计",
+      "reason": "not_observed",
+      "evidence_ref": "2a233c02a9b74a54bf2f9d51136e2dc1",
+      "scope": "current_cart",
+      "suggested_action": "reread_current_cart",
+      "blocks_cart_quote": true
+    }
+  ]
+}

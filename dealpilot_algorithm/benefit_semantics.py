@@ -4,6 +4,7 @@ import re
 UNIT = r'(?:天猫积分|淘金币|京豆|积分)'
 NUMBER = r'(?:\d{1,3}(?:,\d{3})+|\d+)'
 EARNED = re.compile(r'(?:最高(?:可)?返|预计(?:可)?(?:得)?|预估(?:可)?(?:得)?|可返|返还|返|奖励|赠送|获赠|可得|获得|已到账|已发放|到账|赠|送)\s*(' + NUMBER + r')\s*(' + UNIT + r')')
+REDEMPTION_BEFORE = re.compile(r'(?<![不未可])(?:可)?(?:抵扣|使用|消耗)\s*(' + NUMBER + r')\s*(' + UNIT + r')')
 REDEMPTION = re.compile(UNIT + r'.{0,24}(?:抵扣|兑换|抵现|抵\s*\d|=|＝)')
 
 
@@ -19,11 +20,12 @@ def reward_details(row, text):
     observations = {(int(m[1].replace(',', '')), m[2]) for m in EARNED.finditer(content)}
     quantity, unit = next(iter(observations)) if len(observations) == 1 else (None, None)
     clauses = re.split(r'[。；;\n]', content)
-    redemption = next((part.strip() for part in clauses if REDEMPTION.search(part)), None)
+    redemption = next((part.strip() for part in clauses if REDEMPTION.search(part) or REDEMPTION_BEFORE.search(part)), None)
     direction = 'earned' if observations else 'redemption' if redemption and not included_benefits(content) else 'unknown'
     if direction == 'redemption':
         spent = {(int(m[1].replace(',', '')), m[2]) for m in re.finditer(
             r'(?<![\d.,])(' + NUMBER + r')\s*(' + UNIT + r')(?=.{0,16}(?:抵扣|兑换|抵现|抵\s*\d|=|＝))', content)}
+        spent |= {(int(m[1].replace(',', '')), m[2]) for m in REDEMPTION_BEFORE.finditer(content)}
         quantity, unit = next(iter(spent)) if len(spent) == 1 else (None, None)
     if unit is None:
         units = set(re.findall(UNIT, content))

@@ -95,7 +95,59 @@ def _same_visible_coupon_with_scope_disagreement(left, right):
     return bool(a and a == b)
 
 
+def _member_card_terms(row):
+    """Full same-card terms, excluding only the section heading and button chrome."""
+    if (row.get('kind') != 'SHOP_COUPON' or row.get('state') != 'MEMBER_ONLY'
+            or row.get('verification') != 'image_verified' or row.get('scope') != 'SHOP'
+            or not row.get('condition') or not row.get('source_fragments')):
+        return None
+    parts = _parts(row) + [part for variant in row.get('source_variants') or [] for part in _parts(variant)]
+    # Read the actual card name, not the model's varying label/type.
+    names = {canonical(part) for part in parts
+             if re.fullmatch(r'会员店铺优惠[專专]?券[（(]限领\d+张[）)]', part)}
+    if len(names) != 1 or not any(re.fullmatch(r'入会后可[享亨]', part) for part in parts):
+        return None
+    terms = set()
+    for part in parts:
+        if (_STATUS.fullmatch(part) or part == '入会'
+                or re.fullmatch(r'店铺优惠(?:以下|此处)优惠(?:不可|不能|不支持)叠加使用', part)):
+            continue
+        terms.add(canonical(part))
+    return names, terms
+
+
+def _same_visible_member_card(left, right):
+    """Two readings of one overlapping saved card may have different model names."""
+    a, b = _member_card_terms(left), _member_card_terms(right)
+    if a is None or a != b or not left.get('evidence_ref') or left.get('evidence_ref') != right.get('evidence_ref'):
+        return False
+    for key in ('platform', 'product', 'shop', 'scope', 'offer_id', 'benefit_type', 'amount_minor', 'threshold_minor', 'percent_off'):
+        if left.get(key) != right.get(key):
+            return False
+    if any(type(left.get(key)) is not int or left[key] < 0 for key in ('amount_minor', 'threshold_minor')):
+        return False
+    for key in ('stacking', 'available'):
+        x, y = left.get(key), right.get(key)
+        if x not in (None, '', 'UNKNOWN') and y not in (None, '', 'UNKNOWN') and x != y:
+            return False
+    boxes = [row.get('evidence_bounds') for row in (left, right)]
+    if any((row.get('coordinate_space') or 'pixels') != 'pixels' for row in (left, right)):
+        return False
+    if any(not isinstance(box, list) or len(box) != 4 or not all(type(v) is int for v in box)
+           or not (0 <= box[0] < box[2] and 0 <= box[1] < box[3]) for box in boxes):
+        return False
+    x, y = boxes
+    overlap = max(0, min(x[2], y[2])-max(x[0], y[0])) * max(0, min(x[3], y[3])-max(x[1], y[1]))
+    return overlap >= .5 * max((x[2]-x[0])*(x[3]-x[1]), (y[2]-y[0])*(y[3]-y[1]))
+
+
 def _same_offer(left, right):
+    if _same_visible_member_card(left, right):
+        return True
+    if (left.get('kind') == right.get('kind') == 'SHOP_COUPON'
+            and 'MEMBER_ONLY' in (left.get('state'), right.get('state'))):
+        # Identical model names cannot bypass the same-card or membership proof.
+        return False
     scope_disagreement = _same_visible_coupon_with_scope_disagreement(left, right)
     for key in ('platform', 'product', 'shop', 'scope', 'offer_id', 'benefit_type'):
         a, b = left.get(key), right.get(key)
@@ -165,7 +217,7 @@ def _rank(row):
 def _variant(row):
     keys = ('text', 'source_text', 'condition', 'verification', 'state', 'application',
             'application_basis', 'applied_in', 'observed_at', 'evidence_ref',
-            'evidence_bounds', 'coordinate_space', 'scope')
+            'evidence_bounds', 'coordinate_space', 'scope', 'stacking', 'available', 'eligibility', 'claim_status')
     return {**{key: copy.deepcopy(row[key]) for key in keys if key in row}, 'evidence_refs': _refs(row)}
 
 
@@ -177,7 +229,7 @@ def display(row):
             continue
         # Keep conditions in short clauses; source paragraphs stay in evidence.
         for clause in re.split(r'[，,]', part):
-            if re.search(r'满\d|无(?:使用)?门槛|限领|限用|仅|限时|限新|不参与|不可|有效|订单完成|收货后|支付后|以.*为准|需|指定', clause):
+            if re.search(r'满\d|无(?:使用)?门槛|限领|限用|仅|限时|限新|不参与|不可|不能|有效|订单完成|收货后|支付后|以.*为准|需|指定|入会后|会员专享', clause):
                 clause = re.sub(r'^店铺优惠(?!券)(?:以下优惠)?', '', clause.strip())
                 if re.fullmatch(r'.*优惠券[（(]限(?:领|用)[^）)]+[）)]', clause):
                     clause = re.search(r'限(?:领|用)[^）)]+', clause)[0]

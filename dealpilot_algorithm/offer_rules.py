@@ -8,11 +8,11 @@ from .offer_identity import canonical
 
 
 def _kind(text):
-    if re.search(r'不可叠加|不叠加|不同享|二选一|互斥', text):
+    if re.search(r'不可叠加|不能叠加|不支持叠加|不叠加|不同享|二选一|互斥', text):
         return 'non_stackable'
     if included_benefits(text):
         return 'included_benefits'
-    if re.search(r'预估|预计|参考价|以.{0,20}(?:结算|订单|实际).{0,12}为准', text):
+    if re.search(r'预估|预计|参考价|以上(?:优惠|价格|金额).{0,50}仅供参考|以.{0,20}(?:结算|订单|实际).{0,12}为准', text):
         return 'price_estimate'
     if re.search(r'仅限|不参与|限新|适用范围|使用条件', text):
         return 'eligibility'

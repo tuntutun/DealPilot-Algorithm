@@ -95,7 +95,7 @@ class OfferNoticeTests(unittest.TestCase):
         self.assertEqual(row['reward']['program'], '天猫积分')
 
     def test_coin_redemption_is_not_earned_and_never_changes_cart_total(self):
-        for text, quantity in [('使用100淘金币可抵扣1元', 100), ('淘金币最高可抵扣3%', None)]:
+        for text, quantity in [('使用100淘金币可抵扣1元', 100), ('淘金币最高可抵扣3%', None), ('可抵扣200淘金币', 200)]:
             report = purchase_report({'offers': [self.observed(text, binding='ocr_benefit_region')],
                                       'cart_frame_ref': 'cart', 'cart': {'target_total_minor': 20000}}, quote_verified=True)
             row = report['benefits'][0]
@@ -108,8 +108,23 @@ class OfferNoticeTests(unittest.TestCase):
             self.assertFalse(report['opportunities'])
             self.assertEqual(report['baseline']['amount_minor'], 20000)
 
+    def test_backend_accepted_notice_variants_reach_scoped_rules(self):
+        template = self.fixture()['offer_rules'][0]
+        for text, kind in [('以下优惠不能叠加使用', 'non_stackable'), ('以上优惠仅供参考', 'price_estimate'),
+                           ('以上仅为初步预估，不代表最终价格，点击查看规则', 'price_estimate')]:
+            rule = {**template, 'source_text': text, 'kind': kind}
+            report = purchase_report({'offer_rules': [rule], 'cart_frame_ref': 'cart',
+                                      'cart': {'target_total_minor': 20000}}, quote_verified=True)
+            self.assertEqual(len(report['offer_rules']), 1)
+            self.assertEqual(report['offer_rules'][0]['source_text'], text)
+            self.assertEqual(report['offer_rules'][0]['kind'], kind)
+            self.assertEqual(report['offer_rules'][0]['evidence_refs'], rule['evidence_refs'])
+            self.assertFalse(report['offer_ledger'])
+            self.assertFalse(report['benefits'])
+            self.assertEqual(report['baseline']['amount_minor'], 20000)
+
     def test_composition_cash_and_account_balance_do_not_become_observed_rewards(self):
-        for text in ['立减100元', '账户余额100淘金币', '预计可得12.5积分',
+        for text in ['立减100元', '账户余额100淘金币', '预计可得12.5积分', '可抵扣12.5淘金币', '不可抵扣200淘金币',
                      '当前券后价已计入消费券、红包、淘金币等权益', '淘金币相关说明']:
             self.assertFalse(offer_ledger([self.observed(text, binding='ocr_benefit_region')]))
         notice = self.fixture()['offer_rules'][1]['source_text']
