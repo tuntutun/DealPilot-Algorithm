@@ -45,3 +45,34 @@ class PurchaseEvidenceTests(unittest.TestCase):
                 for i,text in enumerate(['店铺会员券满5.01减5','平台券满5.01减5'])]
         ledger=purchase_report({'offers':offers})['offer_ledger']
         self.assertNotEqual(ledger[0]['fact_id'],ledger[1]['fact_id'])
+
+    def test_cart_threshold_reductions_are_structured_beside_the_observed_total(self):
+        cart={'quote_scope':'user_selected_cart','basket_total_minor':47000,'selected_count':2,
+              'threshold_promotions':{'promotions':[
+                  {'text':'店铺满减 每满300减30 已减30','kind':'STORE_THRESHOLD','status':'applied',
+                   'rule':{'every':True,'threshold_minor':30000,'threshold_items':None,'reduction_minor':3000},
+                   'applied_minor':3000,'gap':None,'region':'list','verification':'image_and_tree',
+                   'evidence_ref':'cart','evidence_bounds':[0,1,2,3]},
+                  {'text':'跨店满减 满500减50 还差30元可减50','kind':'CROSS_STORE_THRESHOLD','status':'gap',
+                   'rule':{'every':False,'threshold_minor':50000,'threshold_items':None,'reduction_minor':5000},
+                   'applied_minor':None,'gap':{'gap_minor':3000,'gap_items':None,'saving_minor':5000},
+                   'region':'list','verification':'image_only','evidence_ref':'cart','evidence_bounds':[0,4,2,6]}],
+                  'discount_summary':[{'text':'共减¥30','amount_minor':3000,'verification':'image_only','evidence_ref':'cart'}],
+                  'discount_total_minor':3000}}
+        report=purchase_report({'cart_frame_ref':'cart','cart':cart},quote_verified=True)
+        promo=report['cart_promotions']
+        self.assertEqual(report['baseline']['amount_minor'],47000)
+        self.assertEqual(promo['status'],'recorded')
+        self.assertFalse(promo['subtracted_from_baseline'])
+        met,unmet=promo['items']
+        self.assertEqual((met['status'],met['threshold_minor'],met['reduction_minor'],met['applied_minor'],met['every']),
+                         ('threshold_met',30000,3000,3000,True))
+        self.assertEqual(met['counted_in_baseline'],'platform_total')
+        self.assertEqual((unmet['status'],unmet['gap_minor'],unmet['gap_saving_minor']),('threshold_not_met',3000,5000))
+        self.assertFalse(unmet['counted_in_baseline'])
+        self.assertEqual(promo['discount_total_minor'],3000)
+
+    def test_cart_without_a_promotion_reading_is_not_reported_as_none(self):
+        self.assertEqual(purchase_report({'cart':{}})['cart_promotions']['status'],'not_read')
+        empty=purchase_report({'cart':{'threshold_promotions':{'promotions':[],'discount_summary':[],'discount_total_minor':None}}})
+        self.assertEqual(empty['cart_promotions']['status'],'none_visible')
