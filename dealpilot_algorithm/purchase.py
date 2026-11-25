@@ -34,10 +34,28 @@ def _reward_details(row, text):
             'evidence_refs':[ref for ref in row.get('evidence_refs',[]) if ref]}
 
 
+def _observed_reward_supported(row):
+    """Only a pixel-bound non-cash OCR reward may bypass verified cash facts."""
+    bounds=row.get('evidence_bounds');ref=row.get('evidence_ref');observed=row.get('observed_reward') or {}
+    text=row.get('source_text') or row.get('text') or ''
+    if (row.get('verification')!='image_observed' or row.get('evidence_origin')!='saved_image_ocr'
+            or row.get('evidence_binding')!='ocr_reward_region' or row.get('kind') not in {'POINTS','COINS'}
+            or not isinstance(ref,str) or not ref or ref not in (row.get('evidence_refs') or [])
+            or not isinstance(bounds,list) or len(bounds)!=4 or not all(type(v) is int for v in bounds)
+            or not (0<=bounds[0]<bounds[2] and 0<=bounds[1]<bounds[3])
+            or type(observed.get('quantity')) is not int or observed['quantity']<0
+            or observed.get('unit') not in {'积分','京豆','淘金币'}
+            or not isinstance(text,str) or row.get('condition')!=text):
+        return False
+    parsed=_reward_details(row,text)
+    return (parsed['quantity'],parsed['unit'])==(observed['quantity'],observed['unit'])
+
+
 def offer_ledger(offers, platform=None, product=None, shop=None):
     rows=[]
     for source in offers:
-        if source.get('verification') != 'image_verified':
+        observed_reward=_observed_reward_supported(source)
+        if source.get('verification') != 'image_verified' and not observed_reward:
             continue
         row=dict(source)
         text=str(row.get('text') or row.get('source_text') or '')
@@ -65,6 +83,8 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
         if benefit != 'cash_discount':
             row.update(amount_minor=None,threshold_minor=None,percent_off=None,application_basis='not_cash')
             row['reward'] = _reward_details(row, text)
+            if observed_reward and row['reward']['status']=='credited':
+                row['reward']['status']='unknown'
         rows.append(row)
     return rows
 

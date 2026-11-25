@@ -3,6 +3,25 @@ from dealpilot_algorithm.purchase import purchase_report
 
 
 class PurchaseEvidenceTests(unittest.TestCase):
+    def test_pixel_bound_observed_points_are_retained_without_accepting_ocr_cash(self):
+        text='天猫积分购买预计可得1299积分'
+        row={'text':text,'source_text':text,'condition':text,'kind':'POINTS','verification':'image_observed',
+             'evidence_origin':'saved_image_ocr','evidence_binding':'ocr_reward_region','evidence_ref':'saved',
+             'evidence_refs':['saved'],'evidence_bounds':[47,2129,687,2170],
+             'observed_reward':{'quantity':1299,'unit':'积分'},'amount_minor':129900}
+        report=purchase_report({'offers':[row],'cart_frame_ref':'cart','cart':{'target_total_minor':1445100}},quote_verified=True)
+        self.assertEqual(report['benefits'][0]['reward']['quantity'],1299)
+        self.assertEqual(report['benefits'][0]['reward']['quantity_basis'],'estimated')
+        self.assertEqual(report['benefits'][0]['reward']['status'],'conditional')
+        self.assertEqual(report['baseline']['amount_minor'],1445100)
+        self.assertIsNone(report['benefits'][0]['amount_minor'])
+        self.assertFalse(report['opportunities'])
+        for change in [{'evidence_origin':'model'},{'evidence_bounds':None},{'evidence_ref':None},
+                       {'evidence_refs':['other']},{'kind':'DIRECT_DISCOUNT'},
+                       {'observed_reward':{'quantity':1300,'unit':'积分'}},
+                       {'text':'立减1299元','source_text':'立减1299元','condition':'立减1299元'}]:
+            self.assertFalse(purchase_report({'offers':[{**row,**change}]})['benefits'],change)
+
     def test_jd_maximum_coins_keep_quantity_conditions_and_unknown_redemption(self):
         text='京东购物返京豆，订单完成后最高可返539京豆。特殊渠道订单不参与购物返豆，以订单实际返豆为准。'
         report=purchase_report({'offers':[{'text':text,'kind':'COINS','verification':'image_verified',
