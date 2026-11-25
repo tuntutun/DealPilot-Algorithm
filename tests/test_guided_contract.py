@@ -17,6 +17,11 @@ class GuidedContractTests(unittest.TestCase):
         self.assertTrue(policy['unknown_spec_does_not_hide_visible_add_button'])
         self.assertIn('pay', policy['forbidden_purposes'])
         self.assertIn('change_specification', policy['forbidden_purposes'])
+        contract = model_contract('page_info', 'LOCATE_SELECTED_ADD_ACTION')
+        self.assertEqual(contract['positions']['unit'], 'normalized_1000')
+        self.assertEqual(contract['positions']['coordinate_space'], action['properties']['coordinate_space']['enum'][0])
+        self.assertIn('单独一行', contract['positions']['collection'])
+        self.assertNotEqual(execution_contract()['positions']['unit'], 'normalized_1000')
 
     def test_contract_cannot_be_modified_by_one_request(self):
         first = model_contract('page_info', 'READ_OFFERS')

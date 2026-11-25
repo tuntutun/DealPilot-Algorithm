@@ -14,6 +14,14 @@ def model_contract(role, subtask=None, section=None):
     contract = execution_contract()
     contract['task'] = {'role': role, 'subtask': subtask, 'section': section}
     if role == 'page_info' and subtask == 'LOCATE_SELECTED_ADD_ACTION':
+        contract['positions'] = {
+            'unit': 'normalized_1000',
+            'coordinate_space': 'normalized_1000',
+            'rectangle': '[left, top, right, bottom]，四个整数，范围0..1000，按本次整张截图宽高归一化。',
+            'collection': '每个候选动作单独一行，同时逐字记录按钮原文与该按钮矩形；不要在同一行混写多个按钮或描述。',
+            'example': '动作原文：放入购物袋；矩形[200,900,800,960]（normalized_1000）',
+            'structure': '直接复用采集行中的原文与归一化矩形，不换标签、不重新定位、不再次缩放。',
+        }
         contract['visual_selection_action'] = {
             'goal': '用户已选好规格后，从本次截图理解并定位底部加购或规格确认按钮。',
             'input_authority': 'current_saved_screenshot_after_user_handoff',
