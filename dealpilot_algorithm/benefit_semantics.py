@@ -8,6 +8,12 @@ REDEMPTION_BEFORE = re.compile(r'(?<![不未可])(?:可)?(?:抵扣|使用|消耗
 REDEMPTION = re.compile(UNIT + r'.{0,24}(?:抵扣|兑换|抵现|抵\s*\d|=|＝)')
 
 
+def reward_text(text):
+    # Observed OCR duplication inside this specific program name, not a fuzzy
+    # alias for generic points or another platform's reward program.
+    return str(text or '').replace('天猫积枳分', '天猫积分')
+
+
 def included_benefits(text):
     """A price composition notice is not proof that each listed benefit applied."""
     return bool(re.search(r'(?:当前|本次|券后|到手|展示).{0,20}(?:已|己)计入', text)
@@ -16,7 +22,7 @@ def included_benefits(text):
 
 def reward_details(row, text):
     condition = str(row.get('condition') or '').strip()
-    content = text + ('。' + condition if condition and condition not in text else '')
+    content = reward_text(text + ('。' + condition if condition and condition not in text else ''))
     observations = {(int(m[1].replace(',', '')), m[2]) for m in EARNED.finditer(content)}
     quantity, unit = next(iter(observations)) if len(observations) == 1 else (None, None)
     clauses = re.split(r'[。；;\n]', content)

@@ -1,0 +1,227 @@
+{
+  "platform": "TAOBAO_FAMILY",
+  "title": "示例笔记本",
+  "cart_frame_ref": "verified-cart",
+  "cart": {
+    "target_total_minor": 789900
+  },
+  "offers": [
+    {
+      "label": "天猫积分",
+      "type": "points",
+      "kind": "COINS",
+      "amount_minor": null,
+      "threshold_minor": null,
+      "percent_off": null,
+      "scope": "ITEM",
+      "state": "UNKNOWN",
+      "stacking": "UNKNOWN",
+      "condition": "天猫积分；购买预计可得789积分",
+      "applied": "UNKNOWN",
+      "source_text": "天猫积分；购买预计可得789积分",
+      "evidence_ref": "frame-collapsed",
+      "evidence_bounds": [
+        27,
+        2112,
+        1196,
+        2184
+      ],
+      "source_fragments": [
+        "天猫积分",
+        "购买预计可得789积分"
+      ],
+      "coordinate_space": "pixels",
+      "text": "天猫积分；购买预计可得789积分",
+      "available": null,
+      "application": "observed",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "frame-collapsed"
+      ],
+      "applied_in": "detail_display"
+    },
+    {
+      "label": "超级立减300元",
+      "type": "super_discount",
+      "kind": "DIRECT_DISCOUNT",
+      "amount_minor": 30000,
+      "threshold_minor": 0,
+      "percent_off": null,
+      "scope": "ITEM",
+      "state": "UNKNOWN",
+      "stacking": "UNKNOWN",
+      "condition": "无使用门槛，单件可用，限时优惠",
+      "applied": "UNKNOWN",
+      "source_text": "开已亨优惠详情A；¥300；超級立减300元；无使用门槛；单件可用,限时优惠",
+      "evidence_ref": "frame-expanded",
+      "evidence_bounds": [
+        44,
+        1422,
+        717,
+        1647
+      ],
+      "source_fragments": [
+        "开已亨优惠详情A",
+        "¥300",
+        "超級立减300元",
+        "无使用门槛",
+        "单件可用,限时优惠"
+      ],
+      "coordinate_space": "pixels",
+      "text": "开已亨优惠详情A；¥300；超級立减300元；无使用门槛；单件可用,限时优惠",
+      "available": null,
+      "application": "observed",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "frame-expanded"
+      ],
+      "applied_in": "detail_display"
+    },
+    {
+      "label": "超级立减300元（已享）",
+      "type": "super_discount",
+      "kind": "DIRECT_DISCOUNT",
+      "amount_minor": 30000,
+      "threshold_minor": null,
+      "percent_off": null,
+      "scope": "ITEM",
+      "state": "AUTO_APPLIED",
+      "stacking": "UNKNOWN",
+      "condition": "已享优惠；¥300；超級立减300元；无使用门檻；单件可用,限时优惠",
+      "applied": "APPLIED",
+      "source_text": "已享优惠；¥300；超級立减300元；无使用门檻；单件可用,限时优惠",
+      "evidence_ref": "frame-expanded",
+      "evidence_bounds": [
+        120,
+        2087,
+        1240,
+        2245
+      ],
+      "source_fragments": [
+        "已享优惠",
+        "¥300",
+        "超級立减300元",
+        "无使用门檻",
+        "单件可用,限时优惠"
+      ],
+      "coordinate_space": "pixels",
+      "text": "已享优惠；¥300；超級立减300元；无使用门檻；单件可用,限时优惠",
+      "available": true,
+      "application": "applied",
+      "checks": [
+        "threshold_minor_unsupported"
+      ],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "frame-expanded"
+      ],
+      "applied_in": "detail_display"
+    },
+    {
+      "label": "超级立减300元",
+      "type": "DIRECT_DISCOUNT",
+      "kind": "DIRECT_DISCOUNT",
+      "amount_minor": 30000,
+      "threshold_minor": null,
+      "percent_off": null,
+      "scope": "ITEM",
+      "state": "UNKNOWN",
+      "stacking": "UNKNOWN",
+      "condition": "超级立减300元",
+      "applied": "UNKNOWN",
+      "source_text": "超级立减300元",
+      "evidence_ref": "frame-scrolled",
+      "text": "超级立减300元",
+      "available": null,
+      "application": "observed",
+      "checks": [
+        "AMOUNT_FROM_TEXT"
+      ],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "frame-scrolled"
+      ],
+      "applied_in": "detail_display"
+    },
+    {
+      "label": "天猫积分",
+      "type": "points",
+      "kind": "COINS",
+      "amount_minor": null,
+      "threshold_minor": null,
+      "percent_off": null,
+      "scope": "PLATFORM",
+      "state": "UNKNOWN",
+      "stacking": "UNKNOWN",
+      "condition": "购买预计可得789积分",
+      "applied": "UNKNOWN",
+      "source_text": "天猫积枳分 购买预计可得789积分",
+      "evidence_ref": "frame-scrolled",
+      "evidence_bounds": [
+        47,
+        2337,
+        664,
+        2379
+      ],
+      "source_fragments": [
+        "天猫积枳分 购买预计可得789积分"
+      ],
+      "coordinate_space": "pixels",
+      "text": "天猫积枳分 购买预计可得789积分",
+      "available": null,
+      "application": "observed",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "frame-scrolled"
+      ],
+      "applied_in": "detail_display"
+    }
+  ],
+  "offer_rules": [
+    {
+      "kind": "price_estimate",
+      "source_text": "以上优惠为系统根据可享活动优惠的预估值,查看详情>",
+      "scope": "section",
+      "scope_label": "本面板价格说明",
+      "applies_to_text": "以上优惠",
+      "verification": "image_observed",
+      "evidence_origin": "saved_image_ocr",
+      "evidence_binding": "ocr_offer_rule_region",
+      "evidence_ref": "frame-collapsed",
+      "evidence_refs": [
+        "frame-collapsed"
+      ],
+      "evidence_bounds": [
+        35,
+        2446,
+        1061,
+        2487
+      ],
+      "coordinate_space": "pixels"
+    },
+    {
+      "kind": "price_estimate",
+      "source_text": "以上优惠为系统根据可亨活动/优惠的预估值,查看详情惰>",
+      "scope": "section",
+      "scope_label": "本面板价格说明",
+      "applies_to_text": "以上优惠",
+      "verification": "image_observed",
+      "evidence_origin": "saved_image_ocr",
+      "evidence_binding": "ocr_offer_rule_region",
+      "evidence_ref": "frame-expanded",
+      "evidence_refs": [
+        "frame-expanded"
+      ],
+      "evidence_bounds": [
+        35,
+        2446,
+        1060,
+        2486
+      ],
+      "coordinate_space": "pixels"
+    }
+  ]
+}

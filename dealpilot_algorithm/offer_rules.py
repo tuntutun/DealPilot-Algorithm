@@ -29,6 +29,14 @@ def _bounds(value):
             and 0 <= value[0] < value[2] and 0 <= value[1] < value[3])
 
 
+def _notice_identity(kind, text):
+    compact = re.sub(r'\s+', '', text)
+    if (kind == 'price_estimate' and re.fullmatch(
+            r'以上优惠为系统根据可[享亨]活动/?优惠的预估值[，,]?查看详情惰?[>＞]?', compact)):
+        return '以上优惠为系统根据可享活动优惠的预估值查看详情'
+    return canonical(text)
+
+
 def offer_rules(observed, ledger):
     """Keep the scope in the original notice, not the model's whole-platform scope."""
     candidates = []
@@ -72,9 +80,14 @@ def offer_rules(observed, ledger):
         applies = row.get('applies_to_text')
         row['applies_to_text'] = (applies if isinstance(applies, str) and applies in text else
                                   '以下优惠' if '以下优惠' in text else '适用范围以该区域原文为准')
-        key = (kind, row['scope'], canonical(row['scope_label']), canonical(text))
-        entry = grouped.setdefault(key, {**row, 'evidence_refs': [], 'evidence_regions': []})
+        key = (kind, row['scope'], canonical(row['scope_label']), canonical(row['applies_to_text']),
+               _notice_identity(kind, text))
+        entry = grouped.setdefault(key, {**row, 'evidence_refs': [], 'evidence_regions': [], 'source_variants': []})
         entry['evidence_refs'] = sorted(set(entry['evidence_refs']) | set(_refs(row)))
+        variant = {key: copy.deepcopy(row[key]) for key in ('source_text', 'scope', 'scope_label', 'applies_to_text',
+                   'verification', 'evidence_ref', 'evidence_refs', 'evidence_bounds', 'coordinate_space') if key in row}
+        if variant not in entry['source_variants']:
+            entry['source_variants'].append(variant)
         regions = list(row.get('evidence_regions') or [])
         if row.get('evidence_ref') and _bounds(row.get('evidence_bounds')):
             regions.append({'ref': row['evidence_ref'], 'bounds': row['evidence_bounds'], 'coordinate_space': 'pixels'})
