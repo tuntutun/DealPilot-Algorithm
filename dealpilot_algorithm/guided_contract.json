@@ -1,20 +1,19 @@
 {
-  "version": "guided-shopping/4",
+  "version": "guided-shopping/5",
   "authority": "runtime",
   "selection": {
     "owner": "user",
-    "handoff": "add_selected",
+    "handoff": "verify_cart",
     "sequence": [
-      "save_selection_image",
-      "add_selected_sku",
-      "open_cart",
+      "wait_for_user_selection_and_add",
+      "user_opens_cart",
       "wait_for_user_cart_selection",
       "read_user_selected_cart",
       "observe_cart_changes"
     ],
     "semantic_verification_stage": "cart",
     "repeat_user_confirmation": false,
-    "selection_reference": "selection_image",
+    "selection_reference": "current_user_selected_cart_image",
     "listing_attributes_are_selection": false
   },
   "retry": {
@@ -93,7 +92,7 @@
     "executor": "runtime",
     "model_executes_actions": false,
     "change_selected_spec": false,
-    "add_selected_after_handoff": true,
+    "add_selected_after_handoff": false,
     "checkout": false,
     "submit_order": false,
     "pay": false,

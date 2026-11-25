@@ -1,0 +1,138 @@
+{
+  "note": "Minimized real 2026-11-25 task: one verified coupon repeated as an opportunity, ten cross-frame gaps. Product/account identities removed; frame references replaced.",
+  "offers": [
+    {
+      "label": "满100减20元店铺优惠券",
+      "type": "店铺优惠券",
+      "kind": "SHOP_COUPON",
+      "amount_minor": 2000,
+      "threshold_minor": 10000,
+      "percent_off": null,
+      "scope": "SHOP",
+      "state": "CLAIMABLE",
+      "stacking": "EXCLUSIVE",
+      "condition": "店铺优惠以下优惠不可叠加使用；已亨优惠；¥20；店铺优惠券(限领1张)；领取；有效期至2026.1231 23:59；满100可用",
+      "applied": "CONDITIONAL",
+      "source_text": "店铺优惠以下优惠不可叠加使用；已亨优惠；¥20；店铺优惠券(限领1张)；领取；有效期至2026.1231 23:59；满100可用",
+      "evidence_ref": "offer-frame-a",
+      "evidence_bounds": [
+        71,
+        1706,
+        1211,
+        1943
+      ],
+      "source_fragments": [
+        "店铺优惠以下优惠不可叠加使用",
+        "已亨优惠",
+        "¥20",
+        "店铺优惠券(限领1张)",
+        "领取",
+        "有效期至2026.1231 23:59",
+        "满100可用"
+      ],
+      "coordinate_space": "pixels",
+      "text": "店铺优惠以下优惠不可叠加使用；已亨优惠；¥20；店铺优惠券(限领1张)；领取；有效期至2026.1231 23:59；满100可用",
+      "available": null,
+      "evidence_binding": "ocr_region_rebound",
+      "application": "conditional",
+      "checks": [],
+      "verification": "image_verified",
+      "evidence_refs": [
+        "offer-frame-a"
+      ],
+      "applied_in": "detail_display"
+    }
+  ],
+  "offer_missing_information": [
+    {
+      "field": "offer_evidence",
+      "reason": "reward_details_unconfirmed",
+      "evidence_ref": "offer-frame-a",
+      "source_text": "当前券后价己计入您的消费券、红包、购物券、淘金币等权益展",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "not_visible_in_saved_image",
+      "evidence_ref": "offer-frame-a",
+      "source_text": "店铺优惠以下优惠不可叠加使用 已享优惠 ¥20 店铺优惠券(限领1张) 有效期至2026.12.31 23:59 满100可用",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "offer-frame-a",
+      "source_text": "满100可用",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "offer-frame-a",
+      "source_text": "店铺优惠券(限领1张)",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "not_visible_in_saved_image",
+      "evidence_ref": "offer-frame-b",
+      "source_text": "店铺优惠券(限领1张) ¥20 满100可用 有效期至2026.12.31 23:59 领取",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "not_visible_in_saved_image",
+      "evidence_ref": "offer-frame-b",
+      "source_text": "店铺优惠 以下优惠不可叠加使用 店铺优惠券(限领1张) ¥20 满100可用 有效期至2026.12.31 23:59 已享优惠 领取",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "reward_details_unconfirmed",
+      "evidence_ref": "offer-frame-b",
+      "source_text": "当前券后价己计入您的消费券、红包、购物券、淘金币等权益展",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "offer-frame-b",
+      "source_text": "满100可用",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "offer-frame-b",
+      "source_text": "店鋪优惠券(限领1张)",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    },
+    {
+      "field": "offer_evidence",
+      "reason": "needs_independent_confirmation",
+      "evidence_ref": "offer-frame-b",
+      "source_text": "店铺优惠券(限领1张)",
+      "scope": "saved_offer_region",
+      "blocks_cart_quote": false,
+      "suggested_action": "reread_saved_region"
+    }
+  ]
+}

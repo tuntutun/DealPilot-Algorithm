@@ -13,7 +13,14 @@ def execution_contract():
 def model_contract(role, subtask=None, section=None):
     contract = execution_contract()
     contract['task'] = {'role': role, 'subtask': subtask, 'section': section}
+    if role == 'demand':
+        from .demand_policy import demand_contract
+        contract['demand'] = demand_contract()
     if role == 'page_info' and subtask == 'LOCATE_SELECTED_ADD_ACTION':
+        # Existing authorized handoffs can still be replayed. New tasks use
+        # user-owned selection/add; this scoped contract does not enable them.
+        contract['selection']['handoff'] = 'legacy_add_selected'
+        contract['permissions']['add_selected_after_handoff'] = True
         contract['positions'] = {
             'unit': 'normalized_1000',
             'coordinate_space': 'normalized_1000',
@@ -23,6 +30,7 @@ def model_contract(role, subtask=None, section=None):
             'structure': '直接复用采集行中的原文与归一化矩形，不换标签、不重新定位、不再次缩放。',
         }
         contract['visual_selection_action'] = {
+            'legacy_authorized_handoff_only': True,
             'goal': '用户已选好规格后，从本次截图理解并定位底部加购或规格确认按钮。',
             'input_authority': 'current_saved_screenshot_after_user_handoff',
             'reasoning_basis': '按钮的视觉用途、当前弹层和用户已选状态；不要求固定的品类、规格标题或按钮同义词。',

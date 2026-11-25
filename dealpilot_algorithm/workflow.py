@@ -18,7 +18,8 @@ PLATFORMS = {"TAOBAO_FAMILY", "JD"}
 CANDIDATE_LIMIT = 3
 
 def _needs_current_product(text):
-    return bool(re.search(r'最新|新款|新品|当季|现款|刚发布|刚上市|latest|newest|current\s+model', str(text), re.I))
+    return bool(re.search(r'最新|新款|新品|当季|现款|刚发布|刚上市|今年|本年度|这一代|最近发布|刚出|新出|上新|'
+                          r'\d{4}\s*(?:年)?款|当前在售|在售|latest|newest|current\s+model', str(text), re.I))
 
 
 
@@ -266,9 +267,9 @@ class AlgorithmWorkflow:
                     response['data'].get('clarification_question') or '请说明你想买的商品或用途。', 'demand')
 
     def _search_configuration_handoff(self, task_id, context, generation):
-        return self._human(task_id, context, generation, 'configure_search', '请配置千问联网搜索',
-            '本次需求需要联网核实。请打开顶部“模型设置”，填写“千问 · 联网检索资料”的 API Key 并保存，'
-            '再点“已完成，继续任务”。豆包继续负责页面理解和结果整理；配置前不会用记忆推断最新款。', 'demand')
+        return self._human(task_id, context, generation, 'configure_search', '请配置豆包联网搜索',
+            '本次需求需要联网核实。请在模型设置中保存有效的豆包火山联网搜索配置后继续。'
+            '配置完成前保留原购买意图，不会用记忆推断最新款。', 'demand')
 
     def _start_understood_demand(self, task_id, context, generation, demand):
         task = self.store.get_task(task_id)

@@ -7,6 +7,7 @@ This module is an original implementation, not an imported upstream runtime.
 import hashlib
 import json
 import re
+from .offer_identity import deduplicate_offers, deduplicate_gaps
 
 
 def _reward_details(row, text):
@@ -76,7 +77,8 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
                  'detail_display' if row.get('application') == 'applied' else 'unconfirmed')
         identity=[platform,shop,product,row.get('scope'),text,row.get('offer_id')]
         row.update(fact_id=hashlib.sha256(json.dumps(identity,ensure_ascii=False).encode()).hexdigest()[:20],
-                   platform=platform,product=product,shop=shop,benefit_type=benefit,
+                   platform=source.get('platform') or platform,product=source.get('product') or product,
+                   shop=source.get('shop') or shop,benefit_type=benefit,
                    claim_status=claim,application_basis=applied,
                    eligibility='unavailable' if row.get('available') is False else 'unconfirmed',
                    source_text=text,evidence_refs=list(dict.fromkeys(row.get('evidence_refs') or [row.get('evidence_ref')])) )
@@ -86,7 +88,7 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
             if observed_reward and row['reward']['status']=='credited':
                 row['reward']['status']='unknown'
         rows.append(row)
-    return rows
+    return deduplicate_offers(rows)
 
 
 def cart_promotions(cart, evidence_ref=None):
@@ -140,6 +142,7 @@ def purchase_report(target, *, quote_verified=False):
               'evidence_ref':target.get('cart_frame_ref'),'observed_at':target.get('cart_observed_at'),
               'product':cart.get('title'),'configuration':cart.get('expected_spec') or cart.get('spec'),
               'quantity':cart.get('quantity'),'shop':cart.get('shop'),
+              'checkout_label':cart.get('checkout_label'),'checkout_condition':cart.get('checkout_condition'),
               'extra_spend_minor':0,'savings_minor':None}
     if basket:
         baseline.update(label='你勾选的待结算商品合计',price_basis='user_selected_cart_total',product=None,
@@ -164,4 +167,4 @@ def purchase_report(target, *, quote_verified=False):
             'cart_promotions':cart_promotions(cart,target.get('cart_frame_ref')),
             'opportunities':opportunities[:2],'additional_opportunity_count':max(0,len(opportunities)-2),
             'benefits':[r for r in ledger if r['benefit_type']!='cash_discount'],
-            'missing_information':gaps,'trial_status':'not_started'}
+            'missing_information':deduplicate_gaps(gaps),'trial_status':'not_started'}

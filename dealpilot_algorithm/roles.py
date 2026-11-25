@@ -3,6 +3,7 @@ import json
 import re
 
 from .offers import KINDS as OFFER_KINDS, SCOPES as OFFER_SCOPES, STATES as OFFER_STATES, STACKING as OFFER_STACKING
+from .demand_policy import GUIDANCE as DEMAND_GUIDANCE, describe_schema as describe_demand_schema
 ROLE_SPECS = [
     {"id": "demand", "name": "需求理解", "description": "理解本次文字、链接或截图，形成购买基准和未知项。"},
     {"id": "planner", "name": "Planner", "description": "按当前事实、进度和预算规划下一局部目标。"},
@@ -120,7 +121,7 @@ COMMON = """你是 DealPilot 的一个独立业务角色，只完成本次指定
 读取本次用户交接备注。备注可说明要求，实际配置、数量和勾选仍须独立观察。只有用户明确授权调整购物车数量时，才允许恢复已确认目标行至该数量；不能改规格、其他商品或进入结算。
 """
 ROLE_GUIDANCE = {
-    'demand': '理解本次文字、链接和参考图片，区分确定商品与导购搜索。商品链接用于识别来源平台；真实歧义才澄清，不把容量或处理器变成所有品类必须回答的问题。商品目标清楚即可推进，已验证的实际购物车选择优先于初始意向。',
+    'demand': DEMAND_GUIDANCE,
     'planner': '只规划当前依赖满足的下一能力，遵守输入给出的可用能力与预算。已完成的确品和加购不重跑。流程为来源定位、前三候选用户确品、详情优惠、人工选规格与加购、购物车核验、目标平台同样流程、交付实际报价。普通点击交给局部导航。',
     'page_recognizer': '只识别当前观察的平台、基础页面、覆盖层、加载状态和关键控件。桌面购物图标不是应用内部页，图标角标不是商品数量。区分全站、店内与秒送搜索。骨架或加载不能当作页面就绪，无关广告刷新不影响稳定控件判断。',
     'page_operator': '针对当前局部目标提出一个安全动作；已达目标或人工控制期间无需动作。优先真实可见入口和商品卡片，避免店铺、加购加号与购买按钮。只能在当前聚焦的输入框输入。优惠关注主图下方明细入口，红包与优惠券仅记录，不点击领取、收下或拆红包；遮挡只关闭明确的弹窗。动作目标语义准确，并说明可观察的预期效果。',
@@ -197,9 +198,7 @@ DETAIL_DISCOUNT_READER_GUIDANCE = """仅定位当前详情优惠入口并读取�
 
 def guidance_for(role, subtask=None, section=None):
     if role == 'demand' and subtask == 'prepare_platform_search':
-        return ('结合本次文字、参考图以及联网资料，确定购物者要搜索的商品范围和一个可直接输入站内的搜索词。'
-                '保留明确指定的品牌、型号和规格。意向较宽时按共同品类和用途搜索，具体款式留到平台结果页选择。'
-                '最新款或上市信息需要本次来源支持。用户提供的商品直链优先，真实站内报价留到购物 App 核实。')
+        return DEMAND_GUIDANCE
     if role == 'page_info' and subtask == 'DETAIL_OFFER_ENTRY' and section:
         return DETAIL_IDENTITY_READER_GUIDANCE if section == 'identity' else DETAIL_DISCOUNT_READER_GUIDANCE
     if role == 'demand' and subtask == 'interpret_supplement':
@@ -242,7 +241,7 @@ DETAIL_IDENTITY_GUIDANCE = """仅核查是否打开了用户已选的商品链�
 同一商品链接应支持通过；信息未完整显示时保留未知，留待后续选规格与购物车核验，不得要求重新确认已选商品。
 只有明确不同商品、品牌或店铺才阻塞，并同时记录所选身份和当前相反原文。商品内可选配置与列表参数差异不是链接身份矛盾。
 """
-PURCHASE_GOALS_GUIDANCE = """理解本次文字、链接、参考图片和补充，给出可选择的具体购买目标或可执行方向，帮助用户确认想买什么。
+PURCHASE_GOALS_GUIDANCE = DEMAND_GUIDANCE + """理解本次文字、链接、参考图片和补充，给出可选择的具体购买目标或可执行方向，帮助用户确认想买什么。
 给出有区别的购买方向，已明确唯一商品时无需凑数。用户选择后才去购物站内搜索，不能替用户选定或先发问卷。
 每个方向均须遵守用户明确的品牌、系列、最新、最高配、用途和预算，不为凑数加入旧款、降配或偏题替代。不同解释说明比较范围，不能把未核实的官网、发布日期或配置当作确定理由。
 不写死品牌、型号、官网或品类名单。按本次品类选择有意义的属性；电子产品、服饰、美妆、清洁、食品等依据各自特点处理，不把最高配统一解释为内存存储。不编造预算、性别、肤质、尺寸等用户偏好。
@@ -264,6 +263,8 @@ def schema_for(role, subtask=None, section=None):
         data['properties'] = {key: data['properties'][key] for key in fields}
         data['required'] = list(fields)
     _describe_schema(contract, role, subtask)
+    if role == 'demand':
+        describe_demand_schema(contract)
     return contract
 
 
