@@ -3,6 +3,29 @@ from dealpilot_algorithm.purchase import purchase_report
 
 
 class PurchaseEvidenceTests(unittest.TestCase):
+    def test_jd_maximum_coins_keep_quantity_conditions_and_unknown_redemption(self):
+        text='京东购物返京豆，订单完成后最高可返539京豆。特殊渠道订单不参与购物返豆，以订单实际返豆为准。'
+        report=purchase_report({'offers':[{'text':text,'kind':'COINS','verification':'image_verified',
+            'evidence_ref':'jd-offer','condition':'订单完成后，以订单实际返豆为准，特殊渠道订单不参与'}]})
+        fact=report['benefits'][0]; reward=fact['reward']
+        self.assertEqual((reward['quantity'],reward['unit'],reward['quantity_basis']),(539,'京豆','up_to'))
+        self.assertEqual(reward['status'],'conditional')
+        self.assertIsNone(reward['cash_equivalent_minor'])
+        self.assertIsNone(reward['expiry_text'])
+        self.assertIsNone(reward['redemption_text'])
+        self.assertEqual(reward['evidence_refs'],['jd-offer'])
+        self.assertIn('订单完成',reward['condition'])
+
+    def test_points_credit_and_redemption_rules_require_explicit_observation(self):
+        from dealpilot_algorithm.purchase import offer_ledger
+        row=offer_ledger([{'text':'已到账600积分。有效期至2027-01-01。100积分可抵扣1元',
+                          'kind':'POINTS','verification':'image_verified','evidence_ref':'account'}])[0]
+        reward=row['reward']
+        self.assertEqual((reward['quantity'],reward['status']),(600,'credited'))
+        self.assertEqual(reward['expiry_text'],'有效期至2027-01-01')
+        self.assertEqual(reward['redemption_text'],'100积分可抵扣1元')
+        self.assertIsNone(reward['cash_equivalent_minor'])
+
     def test_non_cash_offer_terms_never_become_cash_discount_opportunities(self):
         offers=[('国家贴息 白条24期息费5折 最高省息费1423.92元','PAYMENT','financing_benefit'),
                 ('下单返9折券 收货后返券','PERCENT_DISCOUNT','later_reward'),

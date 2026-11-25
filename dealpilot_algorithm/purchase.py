@@ -9,6 +9,31 @@ import json
 import re
 
 
+def _reward_details(row, text):
+    """Preserve observed reward units and conditions without inventing a cash rate."""
+    condition = str(row.get('condition') or '').strip()
+    content = text + ('。' + condition if condition and condition not in text else '')
+    pattern = r'(?:最高(?:可)?返|预计(?:可)?(?:得)?|可返|返还|返|奖励|赠送|获赠|可得|获得|已到账|已发放|到账|赠|送)\s*(\d[\d,]*)\s*(积分|京豆|淘金币)'
+    observations = {(int(m[1].replace(',','')),m[2]) for m in re.finditer(pattern, content)}
+    quantity, unit = next(iter(observations)) if len(observations) == 1 else (None, None)
+    if unit is None:
+        units = set(re.findall(r'积分|京豆|淘金币',content))
+        unit = next(iter(units)) if len(units) == 1 else None
+    basis = ('unknown' if quantity is None else 'up_to' if re.search(r'最高|至多|上限',content) else
+             'estimated' if re.search(r'预计|预估',content) else 'stated')
+    # A shopping offer can promise future rewards without proving account credit.
+    future = bool(re.search(r'订单完成|收货后|支付后|完成后|预计|预估|最高|可返|可得',content))
+    credited = bool(re.search(r'已到账|已发放|到账成功',content))
+    status = 'credited' if credited and not future else 'conditional' if future or condition else 'unknown'
+    expiry = re.search(r'(?:有效期(?:至|为)?|有效至)[^。；;\n]{1,60}|(?:到账后|领取后)\d+天有效',content)
+    clauses = re.split(r'[。；;\n]',content)
+    redemption = next((part.strip() for part in clauses if re.search(r'(?:积分|京豆|淘金币).{0,24}(?:抵扣|兑换|抵现|抵\d|=|＝)',part)),None)
+    return {'quantity':quantity,'unit':unit,'quantity_basis':basis,'status':status,
+            'condition':condition or None,'expiry_text':expiry[0] if expiry else None,
+            'redemption_text':redemption,'cash_equivalent_minor':None,
+            'evidence_refs':[ref for ref in row.get('evidence_refs',[]) if ref]}
+
+
 def offer_ledger(offers, platform=None, product=None, shop=None):
     rows=[]
     for source in offers:
@@ -39,6 +64,7 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
                    source_text=text,evidence_refs=list(dict.fromkeys(row.get('evidence_refs') or [row.get('evidence_ref')])) )
         if benefit != 'cash_discount':
             row.update(amount_minor=None,threshold_minor=None,percent_off=None,application_basis='not_cash')
+            row['reward'] = _reward_details(row, text)
         rows.append(row)
     return rows
 
