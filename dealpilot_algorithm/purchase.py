@@ -36,6 +36,41 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
     return rows
 
 
+def cart_promotions(cart, evidence_ref=None):
+    """Structured 满减 rows read from the cart image.
+
+    The observed basket total is already the platform's own result, so applied
+    reductions are explained beside it and never subtracted again. Rows whose
+    threshold is not met are reported with their gap, not as savings.
+    """
+    found=cart.get('threshold_promotions') or {}
+    items=[]
+    for row in found.get('promotions',[]):
+        rule=row.get('rule') or {}
+        gap=row.get('gap') or {}
+        items.append({'text':row.get('text'),'kind':row.get('kind') or 'THRESHOLD',
+            'status':{'applied':'threshold_met','gap':'threshold_not_met'}.get(row.get('status'),'listed'),
+            'every':rule.get('every'),'threshold_minor':rule.get('threshold_minor'),
+            'threshold_items':rule.get('threshold_items'),'reduction_minor':rule.get('reduction_minor'),
+            'applied_minor':row.get('applied_minor'),
+            'gap_minor':gap.get('gap_minor'),'gap_items':gap.get('gap_items'),'gap_saving_minor':gap.get('saving_minor'),
+            'region':row.get('region'),'verification':row.get('verification'),
+            'evidence_ref':row.get('evidence_ref') or evidence_ref,'evidence_bounds':row.get('evidence_bounds'),
+            'counted_in_baseline':('platform_total' if row.get('status')=='applied' else False)})
+    summary=[{'text':s.get('text'),'amount_minor':s.get('amount_minor'),'verification':s.get('verification'),
+              'evidence_ref':s.get('evidence_ref') or evidence_ref,'evidence_bounds':s.get('evidence_bounds')}
+             for s in found.get('discount_summary',[])]
+    if not found:
+        status='not_read'
+    elif items or summary:
+        status='recorded'
+    else:
+        status='none_visible'
+    return {'status':status,'evidence_ref':evidence_ref if found else None,'items':items,
+            'discount_summary':summary,'discount_total_minor':found.get('discount_total_minor'),
+            'basis':'cart_image','subtracted_from_baseline':False}
+
+
 def purchase_report(target, *, quote_verified=False):
     cart=target.get('cart') or {}
     basket=cart.get('quote_scope')=='user_selected_cart'
@@ -73,6 +108,7 @@ def purchase_report(target, *, quote_verified=False):
           for g in target.get('offer_missing_information',[])]
     gaps += [{**g,'blocks_cart_quote':True,'severity':'blocking'} for g in target.get('cart_missing_information',[])]
     return {'version':1,'baseline':baseline,'offer_ledger':ledger,
+            'cart_promotions':cart_promotions(cart,target.get('cart_frame_ref')),
             'opportunities':opportunities[:2],'additional_opportunity_count':max(0,len(opportunities)-2),
             'benefits':[r for r in ledger if r['benefit_type']!='cash_discount'],
             'missing_information':gaps,'trial_status':'not_started'}
