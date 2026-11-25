@@ -23,7 +23,7 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
         benefit=('points' if kind in {'POINTS','COINS'} or re.search(r'积分|淘金币|京豆',semantics) else
                  'financing_benefit' if re.search(r'息费|贴息|利息|分期服务费',semantics) else
                  'later_reward' if re.search(r'返现|返利|返红包|返.{0,8}券',semantics) else
-                 'gift' if kind == 'GIFT' or re.search(r'赠品|赠礼',semantics) else
+                 'gift' if kind == 'GIFT' or re.search(r'赠品|赠送|赠礼',semantics) else
                  'membership_benefit' if kind == 'PERCENT_DISCOUNT' and re.search(r'开通|入会|会员',semantics) else
                  'unconfirmed_benefit' if kind == 'PERCENT_DISCOUNT' and re.fullmatch(r'\s*\d+(?:\.\d+)?折\s*',text) and not row.get('condition') else
                  'cash_discount')
