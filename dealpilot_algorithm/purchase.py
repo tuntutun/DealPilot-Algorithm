@@ -8,31 +8,8 @@ import hashlib
 import json
 import re
 from .offer_identity import deduplicate_offers, deduplicate_gaps
-
-
-def _reward_details(row, text):
-    """Preserve observed reward units and conditions without inventing a cash rate."""
-    condition = str(row.get('condition') or '').strip()
-    content = text + ('。' + condition if condition and condition not in text else '')
-    pattern = r'(?:最高(?:可)?返|预计(?:可)?(?:得)?|可返|返还|返|奖励|赠送|获赠|可得|获得|已到账|已发放|到账|赠|送)\s*(\d[\d,]*)\s*(积分|京豆|淘金币)'
-    observations = {(int(m[1].replace(',','')),m[2]) for m in re.finditer(pattern, content)}
-    quantity, unit = next(iter(observations)) if len(observations) == 1 else (None, None)
-    if unit is None:
-        units = set(re.findall(r'积分|京豆|淘金币',content))
-        unit = next(iter(units)) if len(units) == 1 else None
-    basis = ('unknown' if quantity is None else 'up_to' if re.search(r'最高|至多|上限',content) else
-             'estimated' if re.search(r'预计|预估',content) else 'stated')
-    # A shopping offer can promise future rewards without proving account credit.
-    future = bool(re.search(r'订单完成|收货后|支付后|完成后|预计|预估|最高|可返|可得',content))
-    credited = bool(re.search(r'已到账|已发放|到账成功',content))
-    status = 'credited' if credited and not future else 'conditional' if future or condition else 'unknown'
-    expiry = re.search(r'(?:有效期(?:至|为)?|有效至)[^。；;\n]{1,60}|(?:到账后|领取后)\d+天有效',content)
-    clauses = re.split(r'[。；;\n]',content)
-    redemption = next((part.strip() for part in clauses if re.search(r'(?:积分|京豆|淘金币).{0,24}(?:抵扣|兑换|抵现|抵\d|=|＝)',part)),None)
-    return {'quantity':quantity,'unit':unit,'quantity_basis':basis,'status':status,
-            'condition':condition or None,'expiry_text':expiry[0] if expiry else None,
-            'redemption_text':redemption,'cash_equivalent_minor':None,
-            'evidence_refs':[ref for ref in row.get('evidence_refs',[]) if ref]}
+from .benefit_semantics import included_benefits, reward_details as _reward_details
+from .offer_rules import offer_rules
 
 
 def _observed_reward_supported(row):
@@ -40,15 +17,18 @@ def _observed_reward_supported(row):
     bounds=row.get('evidence_bounds');ref=row.get('evidence_ref');observed=row.get('observed_reward') or {}
     text=row.get('source_text') or row.get('text') or ''
     if (row.get('verification')!='image_observed' or row.get('evidence_origin')!='saved_image_ocr'
-            or row.get('evidence_binding')!='ocr_reward_region' or row.get('kind') not in {'POINTS','COINS'}
+            or row.get('evidence_binding') not in {'ocr_reward_region','ocr_benefit_region'} or row.get('kind') not in {'POINTS','COINS'}
             or not isinstance(ref,str) or not ref or ref not in (row.get('evidence_refs') or [])
             or not isinstance(bounds,list) or len(bounds)!=4 or not all(type(v) is int for v in bounds)
             or not (0<=bounds[0]<bounds[2] and 0<=bounds[1]<bounds[3])
-            or type(observed.get('quantity')) is not int or observed['quantity']<0
-            or observed.get('unit') not in {'积分','京豆','淘金币'}
             or not isinstance(text,str) or row.get('condition')!=text):
         return False
     parsed=_reward_details(row,text)
+    if row.get('evidence_binding') == 'ocr_benefit_region':
+        return parsed['direction'] == 'redemption' and not included_benefits(text)
+    if (type(observed.get('quantity')) is not int or observed['quantity']<0
+            or observed.get('unit') not in {'积分','天猫积分','京豆','淘金币'}):
+        return False
     return (parsed['quantity'],parsed['unit'])==(observed['quantity'],observed['unit'])
 
 
@@ -64,7 +44,12 @@ def offer_ledger(offers, platform=None, product=None, shop=None):
         # Keep the complete condition in the fact, but never present interest,
         # future coupons, points or membership perks as this basket's cash saving.
         semantics=' '.join(str(row.get(k) or '') for k in ('text','source_text','label','condition','type'))
-        benefit=('points' if kind in {'POINTS','COINS'} or re.search(r'积分|淘金币|京豆',semantics) else
+        # A combined price notice belongs in offer_rules, never in earned rewards.
+        if included_benefits(text):
+            continue
+        reward = _reward_details(row, text)
+        benefit=('coin_redemption' if reward['direction'] == 'redemption' else
+                 'points' if kind in {'POINTS','COINS'} or re.search(r'积分|淘金币|京豆',semantics) else
                  'financing_benefit' if re.search(r'息费|贴息|利息|分期服务费',semantics) else
                  'later_reward' if re.search(r'返现|返利|返红包|返.{0,8}券',semantics) else
                  'gift' if kind == 'GIFT' or re.search(r'赠品|赠送|赠礼',semantics) else
@@ -163,7 +148,8 @@ def purchase_report(target, *, quote_verified=False):
     gaps=[{**g,'blocks_cart_quote':False,'severity':'supplemental'}
           for g in target.get('offer_missing_information',[])]
     gaps += [{**g,'blocks_cart_quote':True,'severity':'blocking'} for g in target.get('cart_missing_information',[])]
-    return {'version':1,'baseline':baseline,'offer_ledger':ledger,
+    rules=offer_rules(target.get('offer_rules',[]),[*ledger,*target.get('offers',[])])
+    return {'version':1,'baseline':baseline,'offer_ledger':ledger,'offer_rules':rules,
             'cart_promotions':cart_promotions(cart,target.get('cart_frame_ref')),
             'opportunities':opportunities[:2],'additional_opportunity_count':max(0,len(opportunities)-2),
             'benefits':[r for r in ledger if r['benefit_type']!='cash_discount'],

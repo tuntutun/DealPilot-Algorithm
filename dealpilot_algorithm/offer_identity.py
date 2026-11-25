@@ -29,7 +29,7 @@ def _parts(row):
     values = list(row.get('source_fragments') or [])
     values += [row.get('condition'), row.get('source_text') or row.get('text')]
     return [part.strip() for value in values if isinstance(value, str)
-            for part in re.split(r'[；;。\n]', value) if part.strip()]
+            for part in re.split(r'[；;。\n]', value.replace('鋪', '铺')) if part.strip()]
 
 
 _NUMBER = r'\d+(?:[.,]\d+)*'
@@ -38,7 +38,7 @@ _MONEY = re.compile(r'(?:[¥￥]\s*' + _NUMBER + r'|(?:每满|满)' + _NUMBER +
 _COUPON = re.compile(r'(?:店铺|平台|会员|品类|全品类|支付|白条|新人)?(?:优惠券|券)|店铺优惠|以下优惠')
 _STATUS = re.compile(r'^(?:已[享亨]优惠|已领取|已领|领取|立即领取|领券|可领取|去领取|已使用|已抵扣)$')
 _REWARD = re.compile(r'(?:最高(?:可)?返|预计(?:可)?(?:得)?|预估(?:可)?(?:得)?|可返|返还|返|奖励|赠送|获赠|可得|获得)\s*'
-                     + _NUMBER + r'\s*(?:积分|京豆|淘金币)')
+                     + _NUMBER + r'\s*(?:天猫积分|积分|京豆|淘金币)')
 
 
 def _restrictions(row):
@@ -71,10 +71,37 @@ def _compatible_text(left, right):
             all(any(contained(part, other) for other in a) for part in b))
 
 
+def _same_visible_coupon_with_scope_disagreement(left, right):
+    """A model's ITEM/SHOP disagreement cannot duplicate a fully identical card.
+
+    Require the visible section, coupon label, amount, threshold, expiry and
+    qualifications to agree. Neither scope wins; both are retained as uncertain.
+    """
+    if ({left.get('scope'), right.get('scope')} != {'ITEM', 'SHOP'}
+            or left.get('kind') != 'SHOP_COUPON' or right.get('kind') != 'SHOP_COUPON'
+            or left.get('verification') != 'image_verified' or right.get('verification') != 'image_verified'):
+        return False
+    if any(left.get(k) is None or left.get(k) != right.get(k) for k in ('amount_minor', 'threshold_minor')):
+        return False
+    if not left.get('label') or canonical(left['label']) != canonical(right.get('label')):
+        return False
+    for row in (left, right):
+        text = str(row.get('source_text') or row.get('text') or '')
+        if (not row.get('source_fragments') or not row.get('condition')
+                or not re.search(r'店[铺鋪]优惠', text) or not re.search(r'限领\d+张', text)
+                or not re.search(r'有效期至\d', text)):
+            return False
+    a, b = _restrictions(left), _restrictions(right)
+    return bool(a and a == b)
+
+
 def _same_offer(left, right):
+    scope_disagreement = _same_visible_coupon_with_scope_disagreement(left, right)
     for key in ('platform', 'product', 'shop', 'scope', 'offer_id', 'benefit_type'):
         a, b = left.get(key), right.get(key)
         if a not in (None, '', 'UNKNOWN') and b not in (None, '', 'UNKNOWN') and a != b:
+            if key == 'scope' and scope_disagreement:
+                continue
             return False
     if left.get('kind') and right.get('kind') and left['kind'] != right['kind']:
         if not (left.get('benefit_type') == right.get('benefit_type') == 'points'):
@@ -101,7 +128,7 @@ def _same_offer(left, right):
     if every(left) is not None and every(right) is not None and every(left) != every(right):
         return False
     a, b = left.get('reward') or {}, right.get('reward') or {}
-    if left.get('benefit_type') == 'points':
+    if left.get('benefit_type') in {'points', 'coin_redemption'}:
         for key in ('quantity', 'unit', 'quantity_basis'):
             if a.get(key) != b.get(key):
                 return False
@@ -119,8 +146,10 @@ def _same_offer(left, right):
         return True
     # Shared amounts alone are not identity. Require the same known kind and
     # scope, plus the same coupon name/type and compatible full qualifications.
-    if left.get('kind') != right.get('kind') or left.get('scope') != right.get('scope'):
+    if left.get('kind') != right.get('kind') or left.get('scope') != right.get('scope') and not scope_disagreement:
         return False
+    if scope_disagreement:
+        return True
     name_a = canonical(left.get('type') or left.get('label'))
     name_b = canonical(right.get('type') or right.get('label'))
     return bool(name_a and name_a == name_b and
@@ -136,7 +165,7 @@ def _rank(row):
 def _variant(row):
     keys = ('text', 'source_text', 'condition', 'verification', 'state', 'application',
             'application_basis', 'applied_in', 'observed_at', 'evidence_ref',
-            'evidence_bounds', 'coordinate_space')
+            'evidence_bounds', 'coordinate_space', 'scope')
     return {**{key: copy.deepcopy(row[key]) for key in keys if key in row}, 'evidence_refs': _refs(row)}
 
 
@@ -187,6 +216,11 @@ def deduplicate_offers(rows):
                 if region not in regions:
                     regions.append(copy.deepcopy(region))
         row.update(source_variants=variants, evidence_regions=regions, display=display(row))
+        scopes = sorted({scope for item in group for scope in (item.get('scope_variants') or [item.get('scope')])
+                         if scope and scope != 'UNKNOWN'})
+        if len(scopes) > 1:
+            row.update(scope='UNKNOWN', scope_variants=scopes, scope_conflict=True,
+                       scope_binding='same_visible_coupon_terms')
         # Dedupe must not turn an uncertain observation into an applied saving.
         explicit_conditional = any(item.get('application') == 'conditional' for item in group)
         explicit_applied = any(item.get('application_basis') in {'cart', 'detail_display'} for item in group)

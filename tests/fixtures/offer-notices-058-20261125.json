@@ -1,0 +1,152 @@
+{
+  "note": "Minimized actual 48b9 0.5.58 OCR and accepted coupon facts; no captured Tmall points in this task.",
+  "platform": "TAOBAO_FAMILY",
+  "offers": [
+    {
+      "label": "商品优惠券",
+      "type": "SHOP_COUPON",
+      "kind": "SHOP_COUPON",
+      "amount_minor": 50000,
+      "threshold_minor": 800000,
+      "percent_off": null,
+      "scope": "SHOP",
+      "state": "UNKNOWN",
+      "stacking": "EXCLUSIVE",
+      "condition": "店铺优惠 以下优惠不可叠加使用；已享优惠；¥500；商品优惠券(限领3张)；领取；满8000可用 有效期至2026.12.02 23:59",
+      "applied": "CONDITIONAL",
+      "source_text": "店铺优惠 以下优惠不可叠加使用；已享优惠；¥500；商品优惠券(限领3张)；领取；满8000可用 有效期至2026.12.02 23:59",
+      "evidence_ref": "53db163c8a4d49e9af80be0f4da73205",
+      "evidence_bounds": [
+        70,
+        1705,
+        1211,
+        1938
+      ],
+      "source_fragments": [
+        "店铺优惠 以下优惠不可叠加使用",
+        "已享优惠",
+        "¥500",
+        "商品优惠券(限领3张)",
+        "领取",
+        "满8000可用 有效期至2026.12.02 23:59"
+      ],
+      "coordinate_space": "pixels",
+      "text": "店铺优惠 以下优惠不可叠加使用；已享优惠；¥500；商品优惠券(限领3张)；领取；满8000可用 有效期至2026.12.02 23:59",
+      "available": true,
+      "evidence_binding": "model_region",
+      "application": "conditional",
+      "checks": [],
+      "verification": "image_verified"
+    },
+    {
+      "label": "商品优惠券",
+      "type": "商品优惠券(限领3张)",
+      "kind": "SHOP_COUPON",
+      "amount_minor": 50000,
+      "threshold_minor": 800000,
+      "percent_off": null,
+      "scope": "ITEM",
+      "state": "CLAIMABLE",
+      "stacking": "EXCLUSIVE",
+      "condition": "店鋪优惠以下优惠不可叠加使用；商品优惠券(限领3张)；¥500；领取；有效期至2026.12.02 23:59；满8000可用",
+      "applied": "CONDITIONAL",
+      "source_text": "店鋪优惠以下优惠不可叠加使用；商品优惠券(限领3张)；¥500；领取；有效期至2026.12.02 23:59；满8000可用",
+      "evidence_ref": "bb14af7633f64345ba152351ed212654",
+      "evidence_bounds": [
+        70,
+        2134,
+        1197,
+        2370
+      ],
+      "source_fragments": [
+        "店鋪优惠以下优惠不可叠加使用",
+        "商品优惠券(限领3张)",
+        "¥500",
+        "领取",
+        "有效期至2026.12.02 23:59",
+        "满8000可用"
+      ],
+      "coordinate_space": "pixels",
+      "text": "店鋪优惠以下优惠不可叠加使用；商品优惠券(限领3张)；¥500；领取；有效期至2026.12.02 23:59；满8000可用",
+      "available": null,
+      "evidence_binding": "model_region",
+      "application": "conditional",
+      "checks": [],
+      "verification": "image_verified"
+    }
+  ],
+  "offer_rules": [
+    {
+      "kind": "non_stackable",
+      "source_text": "店铺优惠 以下优惠不可叠加使用",
+      "scope_label": "店铺优惠",
+      "verification": "image_observed",
+      "evidence_origin": "saved_image_ocr",
+      "evidence_binding": "ocr_offer_rule_region",
+      "evidence_ref": "53db163c8a4d49e9af80be0f4da73205",
+      "evidence_refs": [
+        "53db163c8a4d49e9af80be0f4da73205"
+      ],
+      "evidence_bounds": [
+        71,
+        1706,
+        632,
+        1747
+      ]
+    },
+    {
+      "kind": "included_benefits",
+      "source_text": "当前券后价己计入您的消费券、红包、购物券、淘金币等权益展",
+      "scope_label": "当前展示价",
+      "verification": "image_observed",
+      "evidence_origin": "saved_image_ocr",
+      "evidence_binding": "ocr_offer_rule_region",
+      "evidence_ref": "53db163c8a4d49e9af80be0f4da73205",
+      "evidence_refs": [
+        "53db163c8a4d49e9af80be0f4da73205"
+      ],
+      "evidence_bounds": [
+        44,
+        1370,
+        1184,
+        1408
+      ]
+    },
+    {
+      "kind": "included_benefits",
+      "source_text": "当前券后价己计入您的消费券、红包、购物券、淘金币等权益展",
+      "scope_label": "当前展示价",
+      "verification": "image_observed",
+      "evidence_origin": "saved_image_ocr",
+      "evidence_binding": "ocr_offer_rule_region",
+      "evidence_ref": "bb14af7633f64345ba152351ed212654",
+      "evidence_refs": [
+        "bb14af7633f64345ba152351ed212654"
+      ],
+      "evidence_bounds": [
+        44,
+        1370,
+        1184,
+        1408
+      ]
+    },
+    {
+      "kind": "non_stackable",
+      "source_text": "店鋪优惠以下优惠不可叠加使用",
+      "scope_label": "店铺优惠",
+      "verification": "image_observed",
+      "evidence_origin": "saved_image_ocr",
+      "evidence_binding": "ocr_offer_rule_region",
+      "evidence_ref": "bb14af7633f64345ba152351ed212654",
+      "evidence_refs": [
+        "bb14af7633f64345ba152351ed212654"
+      ],
+      "evidence_bounds": [
+        71,
+        2136,
+        632,
+        2177
+      ]
+    }
+  ]
+}
