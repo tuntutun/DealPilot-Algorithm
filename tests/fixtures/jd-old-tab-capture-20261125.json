@@ -1,0 +1,22 @@
+{
+  "platform": "JD",
+  "offer_coverage": "complete",
+  "offer_coverage_note": "已保存 2 张优惠截图，已浏览至页底",
+  "offer_evidence": [
+    {
+      "ref": "dc2f1c94d8ce4acc92624007d78b557a",
+      "url": "/artifacts/3c47c8d0-a24d-4985-840d-203a732ac479/screen-dc2f1c94d8ce4acc92624007d78b557a.png",
+      "route": "优惠",
+      "signature": "ca408974c1794db9dcfee7c2e68eaf443c57b0d3dc8cc2a19912cc65a9223c41",
+      "scope": "detail"
+    },
+    {
+      "ref": "dbd0390c8be34b17a998285255241efc",
+      "url": "/artifacts/3c47c8d0-a24d-4985-840d-203a732ac479/screen-dbd0390c8be34b17a998285255241efc.png",
+      "route": "优惠",
+      "signature": "ffb3974c56d4c9db230cc068b50806383c25b9278698d05e68cfcc2949778e1a",
+      "scope": "detail"
+    }
+  ],
+  "source_task": "3c47c8d0-a24d-4985-840d-203a732ac479"
+}

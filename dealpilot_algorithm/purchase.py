@@ -10,6 +10,7 @@ import re
 from .offer_identity import deduplicate_offers, deduplicate_gaps
 from .benefit_semantics import included_benefits, reward_details as _reward_details
 from .offer_rules import offer_rules
+from .offer_capture import offer_capture
 
 
 def _observed_reward_supported(row):
@@ -150,6 +151,7 @@ def purchase_report(target, *, quote_verified=False):
     gaps += [{**g,'blocks_cart_quote':True,'severity':'blocking'} for g in target.get('cart_missing_information',[])]
     rules=offer_rules(target.get('offer_rules',[]),[*ledger,*target.get('offers',[])])
     return {'version':1,'baseline':baseline,'offer_ledger':ledger,'offer_rules':rules,
+            'offer_capture':offer_capture(target),
             'cart_promotions':cart_promotions(cart,target.get('cart_frame_ref')),
             'opportunities':opportunities[:2],'additional_opportunity_count':max(0,len(opportunities)-2),
             'benefits':[r for r in ledger if r['benefit_type']!='cash_discount'],
