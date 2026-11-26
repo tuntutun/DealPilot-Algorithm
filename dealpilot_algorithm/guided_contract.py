@@ -13,6 +13,11 @@ def execution_contract():
 def model_contract(role, subtask=None, section=None):
     contract = execution_contract()
     contract['task'] = {'role': role, 'subtask': subtask, 'section': section}
+    if role == 'page_info' and subtask == 'READONLY_OFFER_BROWSE':
+        from .offer_browse_contract import policy
+        contract['readonly_offer_browse'] = policy()
+        contract['positions'] = {'unit':'normalized_1000', 'coordinate_space':'normalized_1000',
+                                 'rectangle':'当前整张截图的[left,top,right,bottom]，0..1000整数。'}
     if role == 'demand':
         from .demand_policy import demand_contract
         contract['demand'] = demand_contract()
@@ -58,6 +63,9 @@ def model_contract(role, subtask=None, section=None):
 
 def schema_for_guided(role, subtask=None, section=None):
     from .roles import schema_for, obj, arr, I, S, NI, NS, B, enum
+    if role == 'page_info' and subtask == 'READONLY_OFFER_BROWSE':
+        from .offer_browse_contract import schema
+        return schema()
     if role == 'page_info' and subtask == 'LOCATE_SELECTED_ADD_ACTION':
         action = obj(purpose=enum('ADD_TO_CART', 'CONFIRM_SELECTED_SKU'),
                      label={**S, 'description': '逐字抄录当前按钮文字；用途按截图语义判断，不要求固定字面。'},
