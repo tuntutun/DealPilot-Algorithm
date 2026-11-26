@@ -9,7 +9,7 @@ import json
 import re
 import unicodedata
 from .offers import parse_amounts
-from .benefit_semantics import reward_text
+from .benefit_semantics import reward_text, EARNED
 
 
 def canonical(value):
@@ -342,6 +342,86 @@ def _same_offer(left, right):
                  a.get('quantity') is not None and a.get('quantity') == b.get('quantity')))
 
 
+def _jd_reward_body(value, row):
+    """Compare one earned-bean clause without its redundant program heading.
+
+    The detail strip can also contain a separate future-coupon badge. It is
+    retained in source variants, but is not a qualification of the bean reward.
+    No eligibility words, amounts or truncated suffixes are corrected here.
+    """
+    text=unicodedata.normalize('NFKC',str(value or '')).strip(' \n\t「」|')
+    reward=row.get('reward') or {}
+    matches=list(EARNED.finditer(text))
+    for match in matches:
+        basis=('up_to' if match[0].startswith('最高') else
+               'estimated' if match[0].startswith(('预计','预估')) else 'stated')
+        if ((int(match[1].replace(',','')),match[2],basis)!=
+                (reward.get('quantity'),reward.get('unit'),reward.get('quantity_basis'))):return None
+    if len(matches)==1:
+        before,after=text[:matches[0].start()],text[matches[0].end():]
+        if (re.fullmatch(r'可再享[:：]\s*(?:下单返\d+(?:\.\d+)?[折拆]券\s*)?',before)
+                and not canonical(after)):
+            text=text[matches[0].start():]
+    text=re.sub(r'^(?:返京豆[；;，,\s]*)?(?:京东购物返(?:京)?豆[；;，,\s]*)?','',text,count=1)
+    return canonical(EARNED.sub('reward',text))
+
+
+def _jd_reward_anchor(row):
+    reward=row.get('reward') or {}
+    text=str(row.get('source_text') or row.get('text') or '')
+    return bool(row.get('platform')=='JD' and row.get('product') and row.get('shop')
+        and row.get('benefit_type')=='points' and row.get('verification')=='image_verified'
+        and not row.get('checks') and _refs(row) and reward.get('program')=='京豆'
+        and reward.get('unit')=='京豆' and reward.get('direction')=='earned'
+        and type(reward.get('quantity')) is int and reward['quantity']>0
+        and '订单完成后' in text and '以订单实际返豆为准' in text
+        and _jd_reward_body(text,row))
+
+
+def _jd_reward_supported_by(anchor, row):
+    """A partial observation may join a complete fact, never verify another one."""
+    if row.get('benefit_type')!='points' or not _refs(row):return False
+    for key in ('platform','product','shop'):
+        if not anchor.get(key) or anchor.get(key)!=row.get(key):return False
+    for key in ('scope','offer_id'):
+        a,b=anchor.get(key),row.get(key)
+        if a not in (None,'','UNKNOWN') and b not in (None,'','UNKNOWN') and a!=b:return False
+    for key in ('program','unit','quantity','quantity_basis','direction','status','expiry_text','redemption_text'):
+        a,b=_semantic_values(anchor,key,'reward'),_semantic_values(row,key,'reward')
+        if a!=b or len(a)>1:return False
+    for key in ('available','stacking','state'):
+        a,b=_semantic_values(anchor,key),_semantic_values(row,key)
+        if len(a)>1 or len(b)>1 or a and b and a!=b:return False
+        if key=='available' and (False in a)!=(False in b):return False
+        if key=='state' and a & {'EXPIRED','SOLD_OUT','MEMBER_ONLY'} != b & {'EXPIRED','SOLD_OUT','MEMBER_ONLY'}:return False
+    complete=_jd_reward_body(anchor.get('source_text') or anchor.get('text'),anchor)
+    body=_jd_reward_body(row.get('source_text') or row.get('text'),row)
+    if not complete or not body or 'reward' not in body:return False
+    # Two fully read cards with different qualifications remain separate, even
+    # when one card happens to contain every word from the other.
+    if _jd_reward_anchor(row) and body!=complete:return False
+    for part in _parts(row):
+        key=_jd_reward_body(part,row)
+        if key is None or key and (key not in complete or any(prefix+key in complete for prefix in ('不','未','非'))):
+            return False
+    return True
+
+
+def _matches_group(row, group):
+    anchors=[item for item in [*group,row] if _jd_reward_anchor(item)]
+    if row.get('platform')=='JD' and row.get('benefit_type')=='points' and (row.get('reward') or {}).get('program')=='京豆':
+        if anchors:
+            anchor=max(anchors,key=_rank)
+            return all(_jd_reward_supported_by(anchor,item) for item in [*group,row])
+        if any(item.get('verification')=='image_observed' for item in [*group,row]):
+            # Repeated identical OCR remains one observation. Different partial
+            # phrases cannot make each other a complete reward without an anchor.
+            text=canonical(row.get('source_text') or row.get('text'))
+            return all(text==canonical(old.get('source_text') or old.get('text')) and _same_offer(row,old)
+                       for old in group)
+    return all(_same_offer(row,old) for old in group)
+
+
 def _rank(row):
     return (row.get('verification') == 'image_verified', not bool(row.get('checks')),
             len(canonical(row.get('condition'))), len(canonical(row.get('source_text') or row.get('text'))))
@@ -361,7 +441,7 @@ def display(row):
         if _STATUS.fullmatch(part) or canonical(part) == canonical(title):
             continue
         # Keep conditions in short clauses; source paragraphs stay in evidence.
-        for clause in re.split(r'[，,]', part):
+        for clause in re.split(r'(?<!\d)[，,]|[，,](?!\d)', part):
             if re.search(r'满\d|无(?:使用)?门槛|限领|限用|仅|限时|限新|不参与|不可|不能|有效|订单完成|收货后|支付后|以.*为准|需|指定|入会后|会员专享', clause):
                 clause = re.sub(r'^店铺优惠(?!券)(?:以下优惠)?', '', clause.strip())
                 if re.fullmatch(r'.*优惠券[（(]限(?:领|用)[^）)]+[）)]', clause):
@@ -377,7 +457,7 @@ def display(row):
 def deduplicate_offers(rows):
     groups = []
     for row in sorted(rows, key=lambda r: (_rank(r), canonical(r.get('source_text'))), reverse=True):
-        matches = [group for group in groups if all(_same_offer(row, old) for old in group)]
+        matches = [group for group in groups if _matches_group(row, group)]
         if len(matches) == 1:
             matches[0].append(row)
         else:

@@ -1,0 +1,574 @@
+{
+  "description": "Projection of real device task 79b4cab0-1ef1-44fb-9c42-1ddfecfc9fca after 070 capture, used by 071 reward identity regression. All 12 offer rows and the reported baseline are unchanged. Only purchase-report inputs, public product/shop fields and image evidence are retained; no address or device interaction is included. A verified complete model row and three observed partial rows describe the same maximum 1000 JD beans. Tests validate offline algorithm behavior, not new device capture or verification.",
+  "source_task_id": "79b4cab0-1ef1-44fb-9c42-1ddfecfc9fca",
+  "source_updated_at": "2026-11-26T02:36:18.073Z",
+  "target": {
+    "platform": "JD",
+    "title": "Apple/苹果 MacBook Pro (PROLED & XDR 显示屏) 14 英寸 M5 & Pro 芯片 2026 年新款 触控屏笔记本电脑 银色 M5 Pro (15核+16核) 24GB 1TB 教育优惠版｜京东快递 更快更好",
+    "offers": [
+      {
+        "text": "支付立减¥140",
+        "state": "UNKNOWN",
+        "source_text": "支付立减¥140",
+        "applied": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "amount_minor": 14000,
+        "threshold_minor": null,
+        "percent_off": null,
+        "kind": "PAYMENT",
+        "scope": "UNKNOWN",
+        "available": null,
+        "label": "支付立减¥140",
+        "type": "PAYMENT",
+        "condition": "支付立减¥140",
+        "evidence_ref": "cb504703c5f24953ba7899fad7b97108",
+        "application": "observed",
+        "checks": [
+          "AMOUNT_FROM_TEXT"
+        ],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "cb504703c5f24953ba7899fad7b97108",
+          "343d16bf108240bb802badd06d697016",
+          "947435beed024abe8ad874bf55801109",
+          "18b86bb3f2f64fcdaefa4e6dd2516741"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:25.591450+00:00"
+      },
+      {
+        "label": "京豆奖励",
+        "kind": "COINS",
+        "text": "返京豆京东购物返豆,订单完成后最高可返1,000京豆。特",
+        "source_text": "返京豆京东购物返豆,订单完成后最高可返1,000京豆。特",
+        "condition": "返京豆京东购物返豆,订单完成后最高可返1,000京豆。特",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "state": "UNKNOWN",
+        "applied": "CONDITIONAL",
+        "application": "observed",
+        "benefit_type": "points",
+        "verification": "image_observed",
+        "evidence_origin": "saved_image_ocr",
+        "evidence_ref": "cb504703c5f24953ba7899fad7b97108",
+        "evidence_refs": [
+          "cb504703c5f24953ba7899fad7b97108"
+        ],
+        "evidence_bounds": [
+          103,
+          1291,
+          1148,
+          1329
+        ],
+        "coordinate_space": "pixels",
+        "evidence_binding": "ocr_reward_region",
+        "source_fragments": [
+          "返京豆京东购物返豆,订单完成后最高可返1,000京豆。特"
+        ],
+        "observed_reward": {
+          "quantity": 1000,
+          "unit": "京豆"
+        },
+        "checks": [
+          "needs_independent_confirmation"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:11.649115+00:00"
+      },
+      {
+        "label": "PLUS会员本单再省",
+        "type": "开通PLUS会员本单立省",
+        "kind": "MEMBER",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "scope": "PLATFORM",
+        "state": "MEMBER_ONLY",
+        "stacking": "UNKNOWN",
+        "condition": "PLUS会员；¥99/年，享无限免邮；¥50；本单再省",
+        "applied": "UNKNOWN",
+        "source_text": "PLUS会员；¥99/年,享无限免邮；¥50；本单再省",
+        "evidence_ref": "343d16bf108240bb802badd06d697016",
+        "evidence_bounds": [
+          49,
+          881,
+          1226,
+          1076
+        ],
+        "source_fragments": [
+          "PLUS会员",
+          "¥99/年，享无限免邮",
+          "¥50",
+          "本单再省"
+        ],
+        "coordinate_space": "pixels",
+        "text": "PLUS会员；¥99/年，享无限免邮；¥50；本单再省",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "observed",
+        "checks": [
+          "amount_minor_unsupported",
+          "threshold_minor_unsupported"
+        ],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "343d16bf108240bb802badd06d697016",
+          "947435beed024abe8ad874bf55801109",
+          "18b86bb3f2f64fcdaefa4e6dd2516741"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:25.591450+00:00"
+      },
+      {
+        "label": "限时立减",
+        "type": "限时补贴",
+        "kind": "DIRECT_DISCOUNT",
+        "amount_minor": 100,
+        "threshold_minor": null,
+        "percent_off": null,
+        "scope": "ITEM",
+        "state": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "condition": "限时补贴；限时立减1",
+        "applied": "UNKNOWN",
+        "source_text": "限时补贴；限时立减1",
+        "evidence_ref": "ef6e7c1678164cb2aaeafb0fe7fe1e65",
+        "evidence_bounds": [
+          1018,
+          992,
+          1222,
+          1123
+        ],
+        "source_fragments": [
+          "限时补贴",
+          "限时立减1"
+        ],
+        "coordinate_space": "pixels",
+        "text": "限时补贴；限时立减1",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "observed",
+        "checks": [
+          "AMOUNT_FROM_TEXT"
+        ],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "ef6e7c1678164cb2aaeafb0fe7fe1e65"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:18.598980+00:00"
+      },
+      {
+        "label": "收货后返满1打9折券",
+        "type": "下单返券",
+        "kind": "PERCENT_DISCOUNT",
+        "amount_minor": null,
+        "threshold_minor": 100,
+        "percent_off": 10,
+        "scope": "PLATFORM",
+        "state": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "condition": "下单返9折券；实付满1元，收货后返满1打9折券，先到先得，点击跳转活动落地页（仅app可跳转）",
+        "applied": "CONDITIONAL",
+        "source_text": "下单返9折券；实付满1元,收货后返满1打9折券,先到先得,点击跳转活动落地页（仅app可跳转）",
+        "evidence_ref": "ef6e7c1678164cb2aaeafb0fe7fe1e65",
+        "evidence_bounds": [
+          45,
+          1719,
+          1229,
+          1871
+        ],
+        "source_fragments": [
+          "下单返9折券",
+          "实付满1元，收货后返满1打9折券，先到先得，点击跳转活动落地页（仅app可跳转）"
+        ],
+        "coordinate_space": "pixels",
+        "text": "下单返9折券；实付满1元，收货后返满1打9折券，先到先得，点击跳转活动落地页（仅app可跳转）",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "conditional",
+        "checks": [],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "ef6e7c1678164cb2aaeafb0fe7fe1e65"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:18.598980+00:00"
+      },
+      {
+        "label": "订单完成返最高1000京豆",
+        "type": "返京豆",
+        "kind": "COINS",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "scope": "PLATFORM",
+        "state": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "condition": "返京豆；京东购物返京豆，订单完成后最高可返1,000京豆。特殊渠道订单不参与购物返豆，以订单实际返豆为准。",
+        "applied": "UNKNOWN",
+        "source_text": "返京豆；京东购物返京豆,订单完成后最高可返1,000京豆。特殊渠道订单不参与购物返豆,以订单实际返豆为准。",
+        "evidence_ref": "ef6e7c1678164cb2aaeafb0fe7fe1e65",
+        "evidence_bounds": [
+          45,
+          1913,
+          1229,
+          2073
+        ],
+        "source_fragments": [
+          "返京豆",
+          "京东购物返京豆，订单完成后最高可返1,000京豆。特殊渠道订单不参与购物返豆，以订单实际返豆为准。"
+        ],
+        "coordinate_space": "pixels",
+        "text": "返京豆；京东购物返京豆，订单完成后最高可返1,000京豆。特殊渠道订单不参与购物返豆，以订单实际返豆为准。",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "observed",
+        "checks": [],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "ef6e7c1678164cb2aaeafb0fe7fe1e65"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:18.598980+00:00"
+      },
+      {
+        "label": "下单返9折券",
+        "type": "返券",
+        "kind": "PERCENT_DISCOUNT",
+        "amount_minor": null,
+        "threshold_minor": 100,
+        "percent_off": 10,
+        "scope": "PLATFORM",
+        "state": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "condition": "下单返9折券；实付满1元,收货后返满1打9折券,先到先得",
+        "applied": "CONDITIONAL",
+        "source_text": "下单返9折券；实付满1元,收货后返满1打9折券,先到先得",
+        "evidence_ref": "ef6e7c1678164cb2aaeafb0fe7fe1e65",
+        "evidence_bounds": [
+          69,
+          1719,
+          1210,
+          1866
+        ],
+        "source_fragments": [
+          "下单返9折券",
+          "实付满1元,收货后返满1打9折券,先到先得"
+        ],
+        "coordinate_space": "pixels",
+        "text": "下单返9折券；实付满1元,收货后返满1打9折券,先到先得",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "conditional",
+        "checks": [],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "ef6e7c1678164cb2aaeafb0fe7fe1e65"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:18.598980+00:00"
+      },
+      {
+        "label": "京豆奖励",
+        "kind": "COINS",
+        "text": "「返京豆京东购物返京豆,订单完成后最高可返1,000京豆。特",
+        "source_text": "「返京豆京东购物返京豆,订单完成后最高可返1,000京豆。特",
+        "condition": "「返京豆京东购物返京豆,订单完成后最高可返1,000京豆。特",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "state": "UNKNOWN",
+        "applied": "CONDITIONAL",
+        "application": "observed",
+        "benefit_type": "points",
+        "verification": "image_observed",
+        "evidence_origin": "saved_image_ocr",
+        "evidence_ref": "ef6e7c1678164cb2aaeafb0fe7fe1e65",
+        "evidence_refs": [
+          "ef6e7c1678164cb2aaeafb0fe7fe1e65"
+        ],
+        "evidence_bounds": [
+          82,
+          1919,
+          1158,
+          1962
+        ],
+        "coordinate_space": "pixels",
+        "evidence_binding": "ocr_reward_region",
+        "source_fragments": [
+          "「返京豆京东购物返京豆,订单完成后最高可返1,000京豆。特"
+        ],
+        "observed_reward": {
+          "quantity": 1000,
+          "unit": "京豆"
+        },
+        "checks": [
+          "needs_independent_confirmation"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:18.598980+00:00"
+      },
+      {
+        "label": "国家及政府补贴",
+        "type": "SUBSIDY",
+        "kind": "SUBSIDY",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "scope": "ITEM",
+        "state": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "condition": "国家及政府补贴；-¥1500.00",
+        "applied": "UNKNOWN",
+        "source_text": "国家及政府补贴；-¥1500.00",
+        "evidence_ref": "6989d5a5f08e4dd0bab7e051da7ef873",
+        "evidence_bounds": [
+          44,
+          1419,
+          1235,
+          1500
+        ],
+        "source_fragments": [
+          "国家及政府补贴",
+          "-¥1500.00"
+        ],
+        "coordinate_space": "pixels",
+        "text": "国家及政府补贴；-¥1500.00",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "observed",
+        "checks": [
+          "amount_minor_unsupported"
+        ],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "6989d5a5f08e4dd0bab7e051da7ef873"
+        ],
+        "applied_in": "cart",
+        "observed_at": "2026-11-26T02:35:55.190853+00:00"
+      },
+      {
+        "label": "促销优惠",
+        "type": "PROMOTION",
+        "kind": "DIRECT_DISCOUNT",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "scope": "ITEM",
+        "state": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "condition": "促销；-¥100.00",
+        "applied": "UNKNOWN",
+        "source_text": "促销；-¥100.00",
+        "evidence_ref": "6989d5a5f08e4dd0bab7e051da7ef873",
+        "evidence_bounds": [
+          44,
+          1533,
+          1235,
+          1619
+        ],
+        "source_fragments": [
+          "促销",
+          "-¥100.00"
+        ],
+        "coordinate_space": "pixels",
+        "text": "促销；-¥100.00",
+        "available": null,
+        "evidence_binding": "model_region",
+        "application": "observed",
+        "checks": [
+          "amount_minor_unsupported"
+        ],
+        "verification": "image_verified",
+        "evidence_refs": [
+          "6989d5a5f08e4dd0bab7e051da7ef873"
+        ],
+        "applied_in": "cart",
+        "observed_at": "2026-11-26T02:35:55.190853+00:00"
+      },
+      {
+        "text": "¥20199，国补领后价",
+        "state": "CLAIMABLE",
+        "source_text": "¥20199,国补领后价",
+        "applied": "UNKNOWN",
+        "stacking": "UNKNOWN",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "kind": "SUBSIDY",
+        "scope": "UNKNOWN",
+        "available": null,
+        "label": "¥20199,国补领后价",
+        "type": "SUBSIDY",
+        "condition": "¥20199，国补领后价",
+        "evidence_ref": "b8732794ad6742d3ad3a6d0f912a25c7",
+        "application": "observed",
+        "checks": [],
+        "verification": "image_verified",
+        "source_surface": "product_detail",
+        "evidence_refs": [
+          "b8732794ad6742d3ad3a6d0f912a25c7"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:07.480599+00:00"
+      },
+      {
+        "label": "京豆奖励",
+        "kind": "COINS",
+        "text": "可再享:下单返9拆券 最高返1,000京豆",
+        "source_text": "可再享:下单返9拆券 最高返1,000京豆",
+        "condition": "可再享:下单返9拆券 最高返1,000京豆",
+        "amount_minor": null,
+        "threshold_minor": null,
+        "percent_off": null,
+        "state": "UNKNOWN",
+        "applied": "CONDITIONAL",
+        "application": "observed",
+        "benefit_type": "points",
+        "verification": "image_observed",
+        "evidence_origin": "saved_image_ocr",
+        "evidence_ref": "b8732794ad6742d3ad3a6d0f912a25c7",
+        "evidence_refs": [
+          "b8732794ad6742d3ad3a6d0f912a25c7"
+        ],
+        "evidence_bounds": [
+          54,
+          1589,
+          879,
+          1630
+        ],
+        "coordinate_space": "pixels",
+        "evidence_binding": "ocr_reward_region",
+        "source_fragments": [
+          "可再享:下单返9拆券 最高返1,000京豆"
+        ],
+        "observed_reward": {
+          "quantity": 1000,
+          "unit": "京豆"
+        },
+        "checks": [
+          "needs_independent_confirmation"
+        ],
+        "applied_in": "detail_display",
+        "observed_at": "2026-11-26T02:32:07.480599+00:00"
+      }
+    ],
+    "cart_frame_ref": "7e01f47c7a394fe6b3c5e8a123f8a250",
+    "cart_observed_at": "2026-11-26T02:35:37.078+00:00",
+    "cart_observing": false,
+    "detail_facts": {
+      "title": "Apple/苹果 MacBook Pro (PROLED XDR 显示屏) 14 英寸 M5 Pro 芯片 2026 年新款 触控屏笔记本电脑 银色 M5 Pro (15核+16核) 24GB 1TB 教育优惠版｜京东快递 更快更好",
+      "shop": "Apple授权经销商"
+    },
+    "cart": {
+      "title": "Apple/苹果 MacBook Pro (PROL",
+      "spec": "银色，M5 Pro (15核+16核) 24GB…",
+      "quantity": 1,
+      "selected_count": 1,
+      "cart_total_minor": 2139900,
+      "target_total_minor": null,
+      "checkout_label": "去结算(1)",
+      "checkout_condition": null,
+      "quote_scope": "user_selected_cart",
+      "basket_total_minor": 2139900,
+      "selected_items": [
+        {
+          "title": "Apple/苹果 MacBook Pro (PROL",
+          "shop": "Apple产品教育旗舰店",
+          "spec": "银色，M5 Pro (15核+16核) 24GB…",
+          "quantity": 1,
+          "row_bounds": [
+            0,
+            752,
+            1280,
+            1410
+          ],
+          "details_missing": null,
+          "row_evidence": {
+            "source": "image_and_ocr",
+            "ref": "7e01f47c7a394fe6b3c5e8a123f8a250",
+            "coordinate_space": "normalized_1000",
+            "geometry_source": "model_box_with_ocr",
+            "quantity_bounds": [
+              1073,
+              1131,
+              1082,
+              1154
+            ],
+            "quantity_crop_used": false
+          }
+        }
+      ],
+      "item_details_complete": true,
+      "shop": "Apple产品教育旗舰店",
+      "threshold_promotions": {
+        "promotions": [],
+        "discount_summary": [
+          {
+            "text": "共减1600.00 1明细 へ",
+            "amount_minor": 160000,
+            "evidence_ref": "7e01f47c7a394fe6b3c5e8a123f8a250",
+            "evidence_bounds": [
+              570,
+              2653,
+              897,
+              2687
+            ],
+            "verification": "image_only"
+          }
+        ],
+        "discount_total_minor": 160000
+      }
+    }
+  },
+  "expected_baseline": {
+    "id": "current_selection",
+    "label": "你勾选的待结算商品合计",
+    "status": "verified",
+    "amount_minor": 2139900,
+    "price_basis": "user_selected_cart_total",
+    "evidence_ref": "7e01f47c7a394fe6b3c5e8a123f8a250",
+    "observed_at": "2026-11-26T02:35:37.078+00:00",
+    "product": null,
+    "configuration": null,
+    "quantity": null,
+    "shop": null,
+    "checkout_label": "去结算(1)",
+    "checkout_condition": null,
+    "extra_spend_minor": 0,
+    "savings_minor": null,
+    "selected_count": 1,
+    "items": [
+      {
+        "title": "Apple/苹果 MacBook Pro (PROL",
+        "shop": "Apple产品教育旗舰店",
+        "spec": "银色，M5 Pro (15核+16核) 24GB…",
+        "quantity": 1,
+        "row_bounds": [
+          0,
+          752,
+          1280,
+          1410
+        ],
+        "details_missing": null,
+        "row_evidence": {
+          "source": "image_and_ocr",
+          "ref": "7e01f47c7a394fe6b3c5e8a123f8a250",
+          "coordinate_space": "normalized_1000",
+          "geometry_source": "model_box_with_ocr",
+          "quantity_bounds": [
+            1073,
+            1131,
+            1082,
+            1154
+          ],
+          "quantity_crop_used": false
+        }
+      }
+    ],
+    "item_details_complete": true,
+    "observing": false
+  }
+}
