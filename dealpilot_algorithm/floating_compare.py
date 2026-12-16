@@ -20,6 +20,14 @@ PROMPTS = {
         'specs逐项抄录选中的颜色、尺码、版本、包装等原文，不含件数。qty为件数，仅普通详情模式未标时默认1，unit为量词。'
         'query为站内全站检索词，不含店名、网址、价格或指令。只在可确认原商品时提供query。'
     ),
+    'cart_match': RULE + (
+        '首图是原平台勾选的商品行，第二张是另一平台勾选的商品行，第三张是点开该行灰色规格箭头后的面板。'
+        '只读本次实际已选项，与保存在 source 的原商品逐项对照，不采用详情页、默认选项、邻近行或推荐。'
+        'item 和 shop 取另一平台当前商品，specs 逐项列出选中的规格原文，qty 取该行件数。'
+        '只能在已确认的选中态下返回 origin=selected。看不清或互相矛盾时返回 origin=unknown 和空 specs。'
+        'match 取 same/near/skip。型号、版本、容量、配色、套装、数量相符或有证据支持等价才可 equivalent=true。'
+        '货不对或冲突选项标 skip，无法确认等价标 near。reason 用中文直接写两边的异同，evidence 写选中依据。'
+    ),
     'rank': RULE + (
         '用户已选规格在 source.specs，数量在 source.qty。按这份已保存的选择找对应款，不重新猜测原商品。'
         '首图是原商品，其余是有编号的候选图。每个候选编号出现且只出现一次，按优先级返回items。'
@@ -53,6 +61,8 @@ _DECISION = dict(match={'type': 'string', 'enum': ['same', 'near', 'skip']}, evi
 SCHEMAS = {
     'selection': _object(**_PRODUCT, name=_TEXT, query=_TEXT, origin={'type': 'string', 'enum':
                          ['selected', 'default', 'inferred']}, modelKnown=_BOOL, qty=_INTEGER, unit=_TEXT, reason=_TEXT),
+    'cart_match': _object(**_PRODUCT, **_DECISION, equivalent=_BOOL, qty=_INTEGER,
+                          origin={'type': 'string', 'enum': ['selected', 'unknown']}),
     'rank': _object(items=_list(_object(id=_INTEGER, **_DECISION))),
     'panel': _object(**_PRODUCT, **_DECISION, optionIds=_list(_INTEGER), equivalent=_BOOL)
 }
@@ -89,6 +99,17 @@ def validate(stage, result, context):
                 raise ValueError('unconfirmed cart specification')
             result['query'] = result['query'].strip()
         return result
+    if stage == 'cart_match':
+        if (result['origin'] != 'selected' or not result['item'].strip() or
+                not result['specs'] or not all(s.strip() for s in result['specs']) or
+                not result['reason'].strip() or not result['evidence'].strip() or
+                not 1 <= result['qty'] <= 999 or context.get('qty') != result['qty']):
+            raise ValueError('unconfirmed cart match')
+        if result['qty'] != context['source']['qty'] or result['match'] != 'same':
+            result['equivalent'] = False
+        if not result['equivalent'] and result['match'] == 'same':
+            result['match'] = 'near'
+        return result
     if stage == 'rank':
         rows = result['items']
         ids = [c['id'] for c in context['cards']]
@@ -101,9 +122,6 @@ def validate(stage, result, context):
             raise ValueError('unbound option')
         if result['match'] != 'skip' and not result['item'].strip():
             raise ValueError('missing identity')
-        if (context.get('mode') == 'cartSku' and result['match'] != 'skip' and
-                (not result['specs'] or not all(s.strip() for s in result['specs']))):
-            raise ValueError('missing target specification')
         if not result['equivalent'] or context['candidate']['match'] != 'same':
             if result['match'] == 'same':
                 result['match'] = 'near'
