@@ -9,18 +9,26 @@ RULE = (
 )
 PROMPTS = {
     'selection': RULE + (
-        '识别原商品。按最新选中项、页面默认项、图像特征推断的顺序使用资料。不要用推荐区覆盖用户选择。'
+        '如果输入 mode=cartSku，第一张图是用户勾选的那行商品，第二张是点开灰色规格箭头后的面板。'
+        '以面板中有选中框、勾选标识、已选摘要的选项为准，对照商品行、selected 和数量 qty。'
+        '分开记录每个已选维度，包括颜色、版本、容量、尺码、套装和包装。不可照抄邻近备选或用默认款补缺。'
+        '只在两张图对应且能读清已选规格时返回 selected。缺失或矛盾时 specs 留空，reason 写明缺项。'
+        '检索词保留品牌、型号和能区分版本的关键词。'
+        '仅普通详情模式可按最新选中项、页面默认项、图像特征推断的顺序使用资料。不要用推荐区覆盖用户选择。'
         'origin取selected/default/inferred，modelKnown只在款号或准确型号有证据时为真。'
         'name为品名，item为原文中可区分商品的短款号或核心品名，shop为店名原文，未知留空。'
-        'specs逐项抄录选中的颜色、尺码、版本、包装等原文，不含件数。qty为件数，未标默认1，unit为量词。'
+        'specs逐项抄录选中的颜色、尺码、版本、包装等原文，不含件数。qty为件数，仅普通详情模式未标时默认1，unit为量词。'
         'query为站内全站检索词，不含店名、网址、价格或指令。只在可确认原商品时提供query。'
     ),
     'rank': RULE + (
+        '用户已选规格在 source.specs，数量在 source.qty。按这份已保存的选择找对应款，不重新猜测原商品。'
         '首图是原商品，其余是有编号的候选图。每个候选编号出现且只出现一次，按优先级返回items。'
         'match取same/near/skip。证据充分的同款优先，然后近似款，不合适的最后。'
         '列表未标尺码不直接淘汰，留给详情核对。店铺仅用于接近时排序，未知不补写自营。'
     ),
     'panel': RULE + (
+        '按 source.specs 逐项复现已选规格，型号、版本、容量、套装、数量缺一不能宣称等价。'
+        '选项文字可以不同，依据候选图、实物和规格表核对。返回所有需选控件和已匹配选项对应的编号。'
         '首图为原商品，后图为当前候选。按实际详情和规格面板复核match、等价性equivalent及可买件数。'
         'item抄录候选短款号或独特品名，shop照抄店名，specs为和原选择逐项对应的候选规格原文。'
         '选择有控件的选项时依次返回controls中的数字编号optionIds，不允许加购或改车。'
@@ -74,6 +82,12 @@ def validate(stage, result, context):
                 not 1 <= len(result['query'].strip()) <= 60 or len(result['unit']) > 4 or
                 context.get('qty') not in (None, 0, result['qty'])):
             raise ValueError('incomplete or changed selection')
+        if context.get('mode') == 'cartSku':
+            if (result['origin'] != 'selected' or not result['item'].strip() or
+                    not result['specs'] or not all(s.strip() for s in result['specs']) or
+                    type(context.get('qty')) is not int or context['qty'] != result['qty']):
+                raise ValueError('unconfirmed cart specification')
+            result['query'] = result['query'].strip()
         return result
     if stage == 'rank':
         rows = result['items']
@@ -87,6 +101,9 @@ def validate(stage, result, context):
             raise ValueError('unbound option')
         if result['match'] != 'skip' and not result['item'].strip():
             raise ValueError('missing identity')
+        if (context.get('mode') == 'cartSku' and result['match'] != 'skip' and
+                (not result['specs'] or not all(s.strip() for s in result['specs']))):
+            raise ValueError('missing target specification')
         if not result['equivalent'] or context['candidate']['match'] != 'same':
             if result['match'] == 'same':
                 result['match'] = 'near'

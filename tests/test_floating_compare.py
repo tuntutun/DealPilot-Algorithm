@@ -8,6 +8,18 @@ def row(match, i):
 
 
 class CompareTest(unittest.TestCase):
+    def test_cart_sku_needs_observed_selection_and_row_quantity(self):
+        cart = dict(mode='cartSku', qty=2, selected=['星河蓝', '12GB+256GB'])
+        product = dict(name='手机', item='X18', shop='品牌店', specs=['星河蓝', '12GB+256GB'], qty=2,
+                       unit='台', modelKnown=True, origin='selected', query=' X18 256GB ', reason='面板选中')
+        self.assertEqual('X18 256GB', validate('selection', product.copy(), cart)['query'])
+        for change in (dict(qty=1), dict(specs=[]), dict(specs=[' ']), dict(item=''),
+                       dict(origin='default'), dict(origin='inferred')):
+            with self.assertRaises(ValueError):
+                validate('selection', dict(product, **change), cart)
+        with self.assertRaises(ValueError):
+            validate('selection', product, dict(cart, qty=0))
+
     def test_rank_preserves_similar_and_sorts_by_evidence_not_store(self):
         result = validate('rank', {'items': [row('near', 2), row('same', 1), row('skip', 3)]},
                           {'cards': [{'id': i} for i in range(1, 4)]})
