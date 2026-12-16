@@ -32,6 +32,22 @@ class CompareTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate('cart_match', dict(item, **bad), data)
 
+    def test_audit_is_independent_of_suggested_controls_and_never_upgrades_near(self):
+        data = dict(plan=dict(match='same', equivalent=True, specs=['曜黑', '0.5L']),
+                    source=dict(qty=2), qty=2, selected=['曜黑', '0.5L'])
+        audit = dict(match='same', specs=['曜黑', '0.5L'], qty=2, confirmed=True,
+                     evidence='两项选中框，数量2', reason='黑色与曜黑包装相同')
+        self.assertTrue(validate('preadd', audit.copy(), data)['confirmed'])
+        for change in (dict(qty=1), dict(specs=[]), dict(specs=[' ']), dict(match='skip')):
+            self.assertFalse(validate('preadd', dict(audit, **change), data)['confirmed'])
+        for change in (dict(selected=[]), dict(qty=1), dict(source=dict(qty=3))):
+            self.assertFalse(validate('preadd', audit.copy(), dict(data, **change))['confirmed'])
+        data['plan']['match'] = 'near'
+        self.assertEqual('near', validate('preadd', audit.copy(), data)['match'])
+        for bad in (dict(evidence=''), dict(confirmed=1), dict(action='click')):
+            with self.assertRaises(ValueError):
+                validate('preadd', dict(audit, **bad), data)
+
     def test_rank_preserves_similar_and_sorts_by_evidence_not_store(self):
         result = validate('rank', {'items': [row('near', 2), row('same', 1), row('skip', 3)]},
                           {'cards': [{'id': i} for i in range(1, 4)]})

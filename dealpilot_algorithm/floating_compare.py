@@ -1,4 +1,4 @@
-"""Read-only comparison. Vision supplies evidence and correspondence, never a price or an action."""
+"""Cart comparison and verification. Vision supplies evidence and correspondence, never a price or an action."""
 import re
 
 RULE = (
@@ -27,6 +27,14 @@ PROMPTS = {
         '只能在已确认的选中态下返回 origin=selected。看不清或互相矛盾时返回 origin=unknown 和空 specs。'
         'match 取 same/near/skip。型号、版本、容量、配色、套装、数量相符或有证据支持等价才可 equivalent=true。'
         '货不对或冲突选项标 skip，无法确认等价标 near。reason 用中文直接写两边的异同，evidence 写选中依据。'
+    ),
+    'preadd': RULE + (
+        '首图为原商品，第二张为目标商品此刻的规格面板。只核对实际选中状态，不给动作。'
+        '按 source 和 plan 复查型号版本、颜色、尺码、容量、套装和件数。plan 是预期，不是已选证据。'
+        '结合选中框、标记、摘要及数量控件读出实际已选项 specs 与实际件数 qty，缺失时用空数组和0。'
+        'confirmed 只有所有维度都有选中依据、与 plan 一一对应、无缺货限购或附带服务且数量与原单一致时为真。'
+        'match 取 same/near/skip，有充分证据等价才标 same。原选规格有实质差异必须指出。'
+        'evidence 写出可见的选中依据，reason 用中文说明差异或缺项。'
     ),
     'rank': RULE + (
         '用户已选规格在 source.specs，数量在 source.qty。按这份已保存的选择找对应款，不重新猜测原商品。'
@@ -63,6 +71,7 @@ SCHEMAS = {
                          ['selected', 'default', 'inferred']}, modelKnown=_BOOL, qty=_INTEGER, unit=_TEXT, reason=_TEXT),
     'cart_match': _object(**_PRODUCT, **_DECISION, equivalent=_BOOL, qty=_INTEGER,
                           origin={'type': 'string', 'enum': ['selected', 'unknown']}),
+    'preadd': _object(**_DECISION, specs=_list(_TEXT), qty=_INTEGER, confirmed=_BOOL),
     'rank': _object(items=_list(_object(id=_INTEGER, **_DECISION))),
     'panel': _object(**_PRODUCT, **_DECISION, optionIds=_list(_INTEGER), equivalent=_BOOL)
 }
@@ -99,6 +108,18 @@ def validate(stage, result, context):
                 raise ValueError('unconfirmed cart specification')
             result['query'] = result['query'].strip()
         return result
+    if stage == 'preadd':
+        plan = context['plan']
+        if not result['reason'].strip() or not result['evidence'].strip():
+            raise ValueError('missing selection evidence')
+        if (plan['match'] == 'skip' or result['match'] == 'skip' or
+                not result['specs'] or not all(s.strip() for s in result['specs']) or
+                result['qty'] != context['qty'] or result['qty'] != context['source']['qty'] or
+                not context.get('selected') or not plan['specs']):
+            result['confirmed'] = False
+        if result['match'] == 'same' and (plan['match'] != 'same' or not plan['equivalent']):
+            result['match'] = 'near'
+        return result
     if stage == 'cart_match':
         if (result['origin'] != 'selected' or not result['item'].strip() or
                 not result['specs'] or not all(s.strip() for s in result['specs']) or
@@ -118,7 +139,9 @@ def validate(stage, result, context):
     else:
         rows = [result]
         ids = result['optionIds']
-        if len(ids) != len(set(ids)) or not set(ids) <= {c['id'] for c in context['controls']}:
+        controls = [c['id'] for c in context['controls']]
+        if (len(controls) != len(set(controls)) or len(ids) != len(set(ids)) or
+                not set(ids) <= set(controls)):
             raise ValueError('unbound option')
         if result['match'] != 'skip' and not result['item'].strip():
             raise ValueError('missing identity')
