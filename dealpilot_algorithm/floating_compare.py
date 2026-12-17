@@ -80,6 +80,85 @@ SCHEMAS = {
     'panel': _object(**_PRODUCT, **_DECISION, optionIds=_list(_INTEGER), equivalent=_BOOL)
 }
 
+# Only the new cart flow requests these fields. A v2 client still receives the
+# exact original contract, including when the model response is revalidated.
+_MAPPING = _object(source=_TEXT, target=_TEXT, evidence=_TEXT,
+                   verdict={'type': 'string', 'enum': ['equal', 'different', 'unknown', 'conflict']})
+_MAPPING_PROMPT = (
+    '店名和销量只作辅助，跨店可同款，不以同一店、相同图片或价格证明等价。'
+    '按型号、代际、关键配置判断 identity，取 same、different、unknown、conflict；依据写在 evidence。'
+    '每个 source.specs 原文对应一条 dimensions，source 原样抄录原规格，target 抄录本次 specs 中的对应值。'
+    '用 evidence 说明映射所依据的已选标志、图案、规格表或包装。'
+    'verdict 取 equal（可证等价）、different（可参考但有差异）、unknown（证据不足，target 可留空）、'
+    'conflict（明确不满足，如指定容量、尺码不可用、整机和配件混淆）。'
+    '任一 conflict 就 skip。只要有 unknown 或 different，就不能声称同款同规格。'
+)
+
+
+def model_contract(stage, mapped=False):
+    prompt, schema = PROMPTS[stage], SCHEMAS[stage]
+    if mapped and stage == 'rank':
+        prompt += ('店铺仅作辅助。商品相关且只因列表未展示关键规格而待核时，标 near 和 needsEvidence=true，'
+                   '留待规格面板确认。已有实际差异、同款或应跳过时 needsEvidence=false。')
+        schema = _object(items=_list(_object(id=_INTEGER, needsEvidence=_BOOL, **_DECISION)))
+    elif mapped and stage in ('panel', 'preadd', 'cart_match'):
+        prompt += _MAPPING_PROMPT
+        schema = _object(**schema['properties'], dimensions=_list(_MAPPING),
+                         identity={'type': 'string', 'enum': ['same', 'different', 'unknown', 'conflict']})
+    return prompt, schema
+
+
+def _contradiction(source, target):
+    # Only veto comparable, explicit units. Labels such as 0.5 L versus
+    # 500 mL and different size scales still require evidence from the model.
+    a, b = (re.sub(r'\s+', '', s).upper() for s in (source, target))
+    sizes = [re.fullmatch(r'(?:EU|欧码|鞋码|尺码)?([2-5]\d(?:\.5)?)(?:码)?', s) for s in (a, b)]
+    if all(sizes) and sizes[0][1] != sizes[1][1]:
+        return True
+    for unit in ('GB', 'TB'):
+        pattern = r'(?<![\d.])(\d+)' + unit + r'(?![A-Z])'
+        left, right = (sorted(re.findall(pattern, s)) for s in (a, b))
+        if left and len(left) == len(right) and left != right:
+            return True
+    return False
+
+
+def _map_dimensions(stage, result, context):
+    source = context['source']
+    expected = [s.strip() for s in source['specs']]
+    pairs = result['dimensions']
+    actual = {s.strip() for s in result['specs'] if s.strip()}
+    evidence = [pair['source'].strip() for pair in pairs]
+    mapped = {pair['target'].strip() for pair in pairs if pair['target'].strip()}
+    missing = (not source.get('modelKnown') or result['identity'] == 'unknown' or
+               not expected or sorted(expected) != sorted(evidence) or mapped != actual)
+    different = result['identity'] == 'different'
+    conflict = result['identity'] == 'conflict'
+    for pair in pairs:
+        left, right = pair['source'].strip(), pair['target'].strip()
+        if not pair['evidence'].strip() or right not in actual or pair['verdict'] == 'unknown':
+            missing = True
+        if pair['verdict'] == 'conflict' or _contradiction(left, right):
+            conflict = True
+        if pair['verdict'] == 'different':
+            different = True
+    if stage == 'preadd':
+        plan = context['plan']
+        missing |= bool(plan.get('needsEvidence')) or actual != {s.strip() for s in plan['specs']}
+    result['needsEvidence'] = missing
+    if conflict:
+        result['match'] = 'skip'
+        result['reason'] = '关键规格与原选择冲突，已跳过'
+    elif missing or different:
+        if result['match'] == 'same':
+            result['match'] = 'near'
+            result['reason'] = '关键规格仍待核实' if missing else '型号或规格有差异'
+    if stage == 'preadd':
+        if missing or conflict:
+            result['confirmed'] = False
+    elif result['match'] != 'same':
+        result['equivalent'] = False
+
 
 def _check(schema, value):
     kind = schema['type']
@@ -145,8 +224,10 @@ def cart_identity(result, context):
     return result
 
 
-def validate(stage, result, context):
-    _check(SCHEMAS[stage], result)
+def validate(stage, result, context, *, mapped=False):
+    _check(model_contract(stage, mapped)[1], result)
+    if mapped and stage in ('panel', 'preadd', 'cart_match'):
+        _map_dimensions(stage, result, context)
     if stage == 'selection':
         if (not result['name'].strip() or not 1 <= result['qty'] <= 999 or
                 not 1 <= len(result['query'].strip()) <= 60 or len(result['unit']) > 4 or
@@ -189,6 +270,10 @@ def validate(stage, result, context):
         ids = [c['id'] for c in context['cards']]
         if not ids or sorted(r['id'] for r in rows) != sorted(ids) or len(set(ids)) != len(ids):
             raise ValueError('unbound candidate')
+        if mapped:
+            for row in rows:
+                if row['needsEvidence'] and row['match'] == 'same':
+                    row['match'] = 'near'
     else:
         rows = [result]
         ids = result['optionIds']
@@ -198,14 +283,17 @@ def validate(stage, result, context):
             raise ValueError('unbound option')
         if result['match'] != 'skip' and not result['item'].strip():
             raise ValueError('missing identity')
-        if not result['equivalent'] or context['candidate']['match'] != 'same':
+        pending = mapped and context['candidate'].get('needsEvidence') and context['candidate']['match'] == 'near'
+        if not result['equivalent'] or context['candidate']['match'] != 'same' and not pending:
             if result['match'] == 'same':
                 result['match'] = 'near'
+                if mapped:
+                    result['equivalent'] = False
         if context['source']['specs'] and not result['specs'] and result['match'] != 'skip':
             raise ValueError('missing correspondence')
     for row in rows:
         if not row['evidence'].strip() or not row['reason'].strip():
             raise ValueError('missing evidence')
     if stage == 'rank':
-        rows.sort(key=lambda r: ('same', 'near', 'skip').index(r['match']))
+        rows.sort(key=lambda r: (('same', 'near', 'skip').index(r['match']), not r.get('needsEvidence')))
     return result
