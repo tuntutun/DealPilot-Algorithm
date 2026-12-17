@@ -1,6 +1,6 @@
 import unittest
 
-from dealpilot_algorithm.floating_compare import validate
+from dealpilot_algorithm.floating_compare import model_contract, validate
 
 
 def row(match, i):
@@ -8,6 +8,54 @@ def row(match, i):
 
 
 class CompareTest(unittest.TestCase):
+    def test_mapped_rank_puts_pending_candidates_before_known_differences(self):
+        rows = [dict(row('near', 1), needsEvidence=False), dict(row('same', 2), needsEvidence=True),
+                dict(row('same', 3), needsEvidence=False)]
+        output = validate('rank', dict(items=rows), dict(cards=[dict(id=i) for i in (1, 2, 3)]), mapped=True)
+        self.assertEqual([(3, 'same'), (2, 'near'), (1, 'near')],
+                         [(r['id'], r['match']) for r in output['items']])
+        self.assertNotIn('dimensions', model_contract('panel')[1]['properties'])
+        self.assertIn('dimensions', model_contract('panel', True)[1]['properties'])
+
+    def mapping(self, stage='panel', src='500 mL', dst='0.5L', verdict='equal',
+                pending=True, known=True, **more):
+        data = dict(source=dict(specs=[src], qty=2, modelKnown=known), selected=[dst],
+                    candidate=dict(match='near', needsEvidence=pending), controls=[dict(id=1)], qty=2,
+                    plan=dict(specs=[dst], match='same', equivalent=True))
+        pair = dict(source=src, target=dst, verdict=verdict, evidence='面板已选摘要')
+        result = dict(match='same', reason='同款', evidence='图和款号吻合', identity='same',
+                      dimensions=[pair], specs=[dst])
+        if stage == 'preadd':
+            result.update(confirmed=True, qty=2)
+        else:
+            result.update(equivalent=True, item='X201', shop='')
+            result.update(dict(qty=2, origin='selected') if stage == 'cart_match' else dict(optionIds=[1]))
+        return validate(stage, dict(result, **more), data, mapped=True)
+
+    def test_real_panel_evidence_can_resolve_pending_but_not_a_known_difference(self):
+        self.assertEqual('same', self.mapping()['match'])
+        self.assertTrue(self.mapping(src='黑色', dst='曜石黑')['equivalent'])
+        for args in [dict(pending=False), dict(identity='different'), dict(verdict='different')]:
+            panel = self.mapping(**args)
+            self.assertEqual('near', panel['match'])
+            self.assertFalse(panel['equivalent'])
+        self.assertFalse(self.mapping(stage='cart_match', known=False)['equivalent'])
+
+    def test_missing_or_unbound_evidence_cannot_authorize_a_write(self):
+        for args in [dict(known=False), dict(dimensions=[]), dict(identity='unknown'), dict(verdict='unknown'),
+                     dict(specs=['1L']), dict(dimensions=[dict(source='500 mL', target='0.5L',
+                                                           verdict='equal', evidence='')])]:
+            self.assertTrue(self.mapping(**args)['needsEvidence'])
+            self.assertFalse(self.mapping(stage='preadd', **args)['confirmed'])
+            self.assertFalse(self.mapping(stage='cart_match', **args)['equivalent'])
+
+    def test_explicit_conflicts_override_even_an_optimistic_model(self):
+        for args in [dict(verdict='conflict'), dict(identity='conflict'), dict(src='EU 42', dst='41码'),
+                     dict(src='512GB', dst='256GB'), dict(src='12GB+512GB', dst='12GB+256GB')]:
+            self.assertEqual('skip', self.mapping(**args)['match'])
+            self.assertFalse(self.mapping(stage='preadd', **args)['confirmed'])
+            self.assertEqual('skip', self.mapping(stage='cart_match', **args)['match'])
+
     def test_cart_sku_needs_observed_selection_and_row_quantity(self):
         cart = dict(mode='cartSku', qty=2, selected=['星河蓝', '12GB+256GB'])
         product = dict(name='手机', item='X18', shop='品牌店', specs=['星河蓝', '12GB+256GB'], qty=2,
