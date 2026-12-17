@@ -20,6 +20,24 @@ class CompareTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate('selection', product, dict(cart, qty=0))
 
+    def test_observed_partial_name_needs_another_look_then_searches_only_known_facts(self):
+        cart = dict(mode='cartSku', qty=1, title='【补贴】小米1', observeCart=True)
+        item = dict(name='【补贴】小米1', item='小米1', shop='数码专营店', specs=['白色', '12GB+512GB'],
+                    qty=1, origin='selected', query='小米1', reason='高亮', modelKnown=False, unit='台')
+        for known in (False, True):
+            with self.assertRaisesRegex(ValueError, 'short_identity'):
+                validate('selection', dict(item, modelKnown=known), cart)
+        again = dict(cart, secondLook=True)
+        result = validate('selection', item.copy(), again)
+        self.assertEqual('小米 白色 12GB+512GB', result['query'])
+        self.assertFalse(result['modelKnown'])
+        self.assertEqual(result['query'], validate('selection', dict(item, item='小米'), again)['query'])
+        with self.assertRaisesRegex(ValueError, 'insufficient_identity'):
+            validate('selection', item.copy(), dict(again, title='别的品牌'))
+        full = dict(item, name='小米18 Pro', item='小米18 Pro', query='小米18 Pro 512GB', modelKnown=True)
+        self.assertEqual(full, validate('selection', full.copy(), again))
+        self.assertEqual(item, validate('selection', item.copy(), dict(cart, observeCart=False)))
+
     def test_other_cart_also_requires_actual_selection(self):
         data = dict(qty=2, source=dict(qty=2, specs=['黑色', '500mL']))
         item = dict(shop='旗舰店', item='水杯', specs=['曜黑', '0.5L'], qty=2, origin='selected',

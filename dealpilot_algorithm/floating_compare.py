@@ -14,6 +14,10 @@ PROMPTS = {
         '分开记录每个已选维度，包括颜色、版本、容量、尺码、套装和包装。不可照抄邻近备选或用默认款补缺。'
         '只在两张图对应且能读清已选规格时返回 selected。缺失或矛盾时 specs 留空，reason 写明缺项。'
         '检索词保留品牌、型号和能区分版本的关键词。'
+        '若有 titleEvidence，综合同一商品行的无障碍标题、缩略图文字和已选面板。标题经常被促销词挤短。'
+        '若有第三张图，它是同一行商品图和标题的补充近照。只用于补全商品身份，规格仍以第二张图的已选项为准。'
+        '不要把国补、分期、店名或截断的数字当作商品名或型号。名称只保留实际商品。'
+        '补看时仍无法看清完整型号，modelKnown=false，检索词使用有依据的品牌、品类和关键已选规格，不能猜型号。'
         '仅普通详情模式可按最新选中项、页面默认项、图像特征推断的顺序使用资料。不要用推荐区覆盖用户选择。'
         'origin取selected/default/inferred，modelKnown只在款号或准确型号有证据时为真。'
         'name为品名，item为原文中可区分商品的短款号或核心品名，shop为店名原文，未知留空。'
@@ -94,6 +98,53 @@ def _check(schema, value):
         raise ValueError('unexpected result')
 
 
+class CartReadError(ValueError):
+    """Safe error code for one bounded second look, without logging shopping content."""
+
+
+def cart_identity(result, context):
+    """Guard the search handoff; product equivalence remains a visual decision."""
+    if not result.get('modelKnown'):
+        issue = 'model_unknown'
+    else:
+        issue = ''
+    item = result['item'].strip()
+    query = result['query'].strip()
+    # A short brand followed by a lone digit is commonly the start of an ellipsized title.
+    partial = re.compile(r'([一-鿿]{2,5}|[a-zA-Z]{2,8})\s*\d[.…。]*')
+    fragment = partial.fullmatch(query) or partial.fullmatch(item)
+    cut = bool(fragment and (not result['modelKnown'] or partial.fullmatch(query) or
+                             re.fullmatch(r'.*[\d.…。]', context.get('title', '').strip())))
+    if cut or re.search(r'(?:\.{2,}|…)$', query) or len(query) < 2:
+        issue = 'short_identity'
+    if not issue:
+        return result
+    if not context.get('secondLook'):
+        raise CartReadError(issue)
+    # Never silently convert an uncertain name into permission to add a supposed match.
+    result['modelKnown'] = False
+    if issue == 'short_identity':
+        if not fragment:
+            raise CartReadError('insufficient_identity')
+        brand = fragment.group(1)
+        if brand.casefold() not in context.get('title', '').casefold():
+            raise CartReadError('insufficient_identity')
+        result.update(item=brand, name=brand + '（型号未确认）')
+        query = brand
+    else:
+        query = re.sub(r'[\s.…。]+$', '', query)
+    words = [query]
+    for spec in result['specs']:
+        word = spec.strip()
+        if (word and word.casefold() not in query.casefold() and word not in words and
+                len(' '.join(words + [word])) <= 60 and not re.search(r'领券|下单|支付|购买|链接|搜索|补贴', word)):
+            words.append(word)
+    result['query'] = ' '.join(words)
+    if not result['query'] or (len(words) == 1 and issue == 'short_identity'):
+        raise CartReadError('insufficient_identity')
+    return result
+
+
 def validate(stage, result, context):
     _check(SCHEMAS[stage], result)
     if stage == 'selection':
@@ -107,6 +158,8 @@ def validate(stage, result, context):
                     type(context.get('qty')) is not int or context['qty'] != result['qty']):
                 raise ValueError('unconfirmed cart specification')
             result['query'] = result['query'].strip()
+            if context.get('observeCart') is True:
+                return cart_identity(result, context)
         return result
     if stage == 'preadd':
         plan = context['plan']
